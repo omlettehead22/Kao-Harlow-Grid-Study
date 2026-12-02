@@ -82,3 +82,45 @@ def cooling_overview(models: dict, weather_year, site_cases: dict, grid_mw: dict
     fig.tight_layout(rect=(0, 0.03, 1, 1))
     fig.savefig(out, dpi=150); plt.close(fig)
     return out
+
+
+def pareto_plot(p, out=DOCS / "fig_pareto.png"):
+    import pandas as pd
+    fig, (a, b) = plt.subplots(1, 2, figsize=(11, 4))
+    for (lab, g), c in zip(p.groupby("load"), ["#1f4e79", "#c0504d"]):
+        f = g[g.feasible]
+        a.plot(f["cap_MVA"], f["cost_GBPm_yr"], "o-", color=c, label=f"Phase 2, U=1.0, {lab}")
+        inf = g[~g.feasible]
+        if len(inf):
+            a.axvspan(inf["cap_MVA"].min() - .25, inf["cap_MVA"].max() + .25, color=c, alpha=.08)
+        b.semilogy(f["cap_MVA"], f["bess_MWh"].clip(lower=0.1), "o-", color=c, label=lab)
+    a.axvline(43.5, color="grey", ls=":", lw=1); a.text(43.55, a.get_ylim()[1], " 43.5 MVA", va="top", fontsize=7, color="grey")
+    a.set(xlabel="Grid cap, MVA", ylabel="Annualised cost, £m/yr", title="Grid cap vs annual cost (shaded = infeasible)")
+    a.legend(fontsize=7, frameon=False)
+    b.axvline(43.5, color="grey", ls=":", lw=1)
+    b.set(xlabel="Grid cap, MVA", ylabel="Battery, MWh nameplate (log)", title="Battery the optimiser needs")
+    b.legend(fontsize=7, frameon=False)
+    fig.text(0.01, 0.01, "Cost = flat 22.25 p/kWh energy + annualised battery (£283/kWh base, 3% real, 20 yr). Generators emergency-only.", fontsize=7, color="grey")
+    fig.tight_layout(rect=(0, 0.03, 1, 1)); fig.savefig(out, dpi=150); plt.close(fig); return out
+
+
+def dispatch_week(res, site_mw, cap_mw, title, out):
+    n = res.network
+    g = n.generators_t.p
+    s = n.storage_units_t.p.sum(axis=1) if len(n.storage_units) else 0 * g["grid"]
+    soc = n.storage_units_t.state_of_charge.sum(axis=1) if len(n.storage_units) else 0 * g["grid"]
+    dis = s.clip(lower=0)
+    start = dis.rolling(168).sum().idxmax() - np.timedelta64(167, "h") if dis.sum() > 0 else g.index[0]
+    sl = slice(start, start + np.timedelta64(167, "h"))
+    fig, (a, b) = plt.subplots(2, 1, figsize=(11, 5), sharex=True, gridspec_kw={"height_ratios": [3, 1.3]})
+    x = g.loc[sl].index
+    a.plot(x, site_mw.to_numpy()[n.snapshots.get_indexer(x)], color="black", lw=1, label="Site demand")
+    a.fill_between(x, 0, g.loc[sl, "grid"], color="#9dc3e6", label="Grid import")
+    a.fill_between(x, g.loc[sl, "grid"], g.loc[sl, "grid"] + dis.loc[sl], color="#e69138", label="Battery discharge")
+    if "gen_exist" in g:
+        a.fill_between(x, g.loc[sl, "grid"] + dis.loc[sl], g.loc[sl, "grid"] + dis.loc[sl] + g.loc[sl, "gen_exist"], color="#c0504d", label="Generators")
+    a.axhline(cap_mw, color="#c0504d", ls="--", lw=1, label=f"Grid cap {cap_mw:.1f} MW")
+    a.set(ylabel="MW", title=title, ylim=(max(0, site_mw.min() - 5), site_mw.max() + 3)); a.legend(fontsize=7, frameon=False, ncol=5, loc="lower left")
+    b.plot(x, soc.loc[sl], color="#e69138"); b.set(ylabel="Battery MWh")
+    b.tick_params(axis="x", labelrotation=20, labelsize=7)
+    fig.tight_layout(); fig.savefig(out, dpi=150); plt.close(fig); return out

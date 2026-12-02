@@ -13,8 +13,8 @@ Tools: Python, PyPSA, Pyomo, HiGHS (GLPK as a fallback).
 | 2 | Weather: load, QC, wet-bulb, design year | ✅ done |
 | 3 | IT load profiles (AI training / inference) | ✅ done |
 | 4 | Cooling + PUE (piecewise, wet-bulb based) | ✅ done |
-| 5 | PyPSA Phase 2 + validation | next |
-| 6 | Scenarios: grid caps, N-1, curtailment, non-firm | |
+| 5 | PyPSA Phase 2 + validation | ✅ done |
+| 6 | Scenarios: grid caps, N-1, curtailment, non-firm | next |
 | 7 | Pyomo cross-check + MILP generator constraints | |
 | 8 | 1-minute AI swing test, Phases 3–4, tornado, which gaps matter | |
 | 9 | One-page summary | |
@@ -29,6 +29,8 @@ python src/kao/register.py          # print the assumption register
 python src/kao/weather.py           # clean weather + year summary -> data/processed/
 python src/kao/load_it.py           # Phase 2 synthetic IT load summary
 python src/kao/run_module4.py       # cooling, PUE, site demand vs grid caps
+python src/kao/run_module5.py       # Phase 2 optimisation table + validation (~1 min)
+python src/kao/sweeps.py            # Pareto + max-IT sweeps (~8 min on 2 cores)
 ```
 
 ## Assumption register
@@ -96,6 +98,40 @@ Electrical losses (UPS, distribution, lighting) are 2% / 5.5% / 7% of IT. The 2%
 - **Peak PUE matters more than annual PUE.** At 1.19 (base), the hypothesis's flat 1.2 is close for peaks but overstates annual energy.
 - **No compressors means a thermal risk.** Supply air cannot be held at 24 °C in about 86 h/yr (1,730 h in 20 years). It exceeds the ASHRAE recommended 27 °C in 65 h over 20 years and never exceeds the allowable 32 °C.
 - **Design year.** Peak PUE is the same in 2020 and 2025, because the curve saturates at the wet-bulb limit in both years. The hotter year adds hours at peak but does not raise the peak itself.
+
+## Module 5 findings: PyPSA Phase 2 optimisation
+
+The model is a single-bus PyPSA network: a capped grid import (cap MVA × pf at the flat tariff), a battery that the optimiser sizes, and fixed site demand from Module 4. Generators are **emergency-only** in the base case, as the permit requires. A counterfactual lets the existing sets peak-shave, labelled **needs a permit variation**. Cost is annualised: energy, battery capex × CRF (3% real, 20 yr) plus fixed O&M, and degradation. An unserved-energy slack carries a penalty that is a numerical device only. Any non-zero value is reported as **infeasible**, never priced.
+
+**Validation, every run:** power balance error 0 MW in every hour, state of charge within bounds, cap respected. The limiting cases (no cap, cap above peak, single event sized by hand, shadow price equal to avoided battery capex) all pass in `tests/test_network.py`.
+
+| Phase 2 case @ 43.5 MVA (41.3 MW) | Battery (MWh) | Battery MW needed | Extra cost vs no cap (£k/yr) | Cap shadow price (£k per MW-yr) | Rule-based battery |
+|---|---|---|---|---|---|
+| U = 0.90, base PUE | 0 | 0 | 0 | 0 | 0 |
+| U = 1.0, base PUE | 2.8 | 0.56 | 63 | 157 | 2.8 MWh: same answer |
+| U = 1.0, high PUE | **141** | 3.3 | **3,131** | **3,945** | 39 MWh: **fails** (180 MWh unserved) |
+
+At **30 MVA and N-1 (29 MVA)** every Phase 2 case is **infeasible**. No battery size works, because site demand exceeds the cap in every hour and the battery never gets to recharge.
+
+![Pareto](docs/fig_pareto.png)
+![Dispatch](docs/fig_dispatch_week.png)
+
+**Maximum IT supportable (Phase 2 hall mix):**
+
+| Grid cap | No storage, base / high PUE | + battery (feasibility limit) | + existing generators (counterfactual, ≤500 h/yr energy) |
+|---|---|---|---|
+| N-1 29 MVA | 23.2 / 21.7 MW | 25.3 / 24.1 MW | 28.6 / 27.2 MW |
+| 30 MVA | 23.9 / 22.5 MW | 26.2 / 24.9 MW | 29.4 / 28.1 MW |
+| 43.5 MVA | **34.7** / 32.6 MW | 38.0 / 36.3 MW | 41.3 / 39.3 MW |
+
+The battery limits are feasibility edges, not economic optima; cost rises sharply as you approach them (see Pareto).
+
+**What this says about the hypothesis:**
+- The hypothesis holds: at 43.5 MVA, about 34.7 MW of IT fits without storage, against the 34.4 MW you estimated.
+- Phase 2 at full nameplate is just over the line. With base cooling, a **~3 MWh battery** fixes it for about £63k/yr.
+- If cooling performs like the high case (Kao's SLA as an annual figure), the hot-week deficit becomes **multi-day**. The battery has to grow to 141 MWh, and the marginal MW of grid is worth about **£3.9m/yr**. Peak-shaving with the existing generators would be cheaper (£78.4m vs £81.0m/yr total) but needs a permit change.
+- A simple rule-based battery sizing (largest single event) is fine when events are isolated but **under-sizes by 3.6×** when they run back to back. That is the case for optimisation.
+- The 43.5 MVA vs 29–30 MVA question still dominates everything else.
 
 ## Data licence and attribution
 

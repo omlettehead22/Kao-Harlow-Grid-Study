@@ -326,6 +326,20 @@ items:
     tag: UNCONFIRMED
     source: brief
     note: "Small-scale UK commercial; upper end of the sensitivity."
+  bess_capex_gbp_per_kwh:
+    low: 98.2
+    base: 282.6
+    high: 550
+    unit: GBP per kWh nameplate, installed
+    tag: ASSUMED
+    reason: "Derived from the two brief ranges, our arithmetic: low = $130/kWh / 1.3238 USD/GBP (utility-scale turnkey, unrated vendor); high = top of UK small-scale commercial GBP 350-550/kWh; base = midpoint of the two range centres (115.2 and 450). The choice of base is ours - USER TO CONFIRM. A behind-the-meter MW-scale site battery likely sits between the two sources."
+  bess_fom_frac:
+    low: 0.0
+    base: 0.01
+    high: 0.025
+    unit: fixed O&M per year as share of capex
+    tag: ASSUMED
+    reason: "No source in brief or found. Range for the tornado; USER TO CONFIRM."
   bess_rte_ac:
     low: 0.88
     base: 0.90

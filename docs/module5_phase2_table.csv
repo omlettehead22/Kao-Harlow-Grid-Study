@@ -1,0 +1,10 @@
+load,cap_MVA,cap_MW,feasible,peak_site_MW,bess_MWh,bess_MW_needed,cost_GBPm_yr,extra_vs_no_cap_GBPk_yr,shadow_GBPk_per_MW_yr,unserved_MWh,rule_bess_MWh,rule_unserved_MWh,rule_extra_GBPk_yr,balance_err_MW,soc_ok,cap_ok
+"U=0.90, base PUE",43.5,41.32,True,37.7,0.0,0.0,66.911,0.0,-0.0,0.0,0.0,0.0,,0.0,True,True
+"U=0.90, base PUE",30.0,28.5,False,37.7,0.0,0.0,,,,51064.6,59807.62,0.0,1293709.6,0.0,True,True
+"U=0.90, base PUE",29.0,27.55,False,37.7,0.0,0.0,,,,59386.6,69554.46,0.0,1504545.3,0.0,True,True
+"U=1.0, base PUE",43.5,41.32,True,41.89,2.84,0.56,74.409,63.0,157.3,0.0,2.84,0.0,62.8,0.0,True,True
+"U=1.0, base PUE",30.0,28.5,False,41.89,0.0,0.0,,,,84478.5,98942.38,0.0,2140241.0,0.0,True,True
+"U=1.0, base PUE",29.0,27.55,False,41.89,0.0,0.0,,,,92800.5,108689.22,0.0,2351076.7,0.0,True,True
+"U=1.0, high PUE",43.5,41.32,True,44.62,141.18,3.29,80.996,3131.2,3945.5,0.0,39.06,180.5,,0.0,True,True
+"U=1.0, high PUE",30.0,28.5,False,44.62,0.0,0.0,,,,100292.8,117464.28,0.0,2540891.5,0.0,True,True
+"U=1.0, high PUE",29.0,27.55,False,44.62,0.0,0.0,,,,108614.8,127211.12,0.0,2751727.3,0.0,True,True
