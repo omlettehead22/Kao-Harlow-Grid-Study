@@ -477,6 +477,47 @@ items:
     tag: ASSUMED
     reason: "Enterprise/colo IT load is commonly near-flat; no site figure."
 
+  # ---------------- SCENARIO KNOBS (Module 6) - all adjustable in code; defaults ASSUMED ----------------
+  curtail_import_frac:
+    low: 0.0
+    base: 0.5
+    high: 0.75
+    unit: import allowed during a curtailment event, share of cap (X)
+    tag: ASSUMED
+    reason: "Brief leaves X open; user asked for an adjustable X. Swept 0-100% in Module 6."
+  curtail_hours:
+    low: 1
+    base: 4
+    high: 24
+    unit: h per curtailment event (N)
+    tag: ASSUMED
+    reason: "Brief leaves N open; user asked for an adjustable N. Default event starts so that it is centred on the hour of peak site demand (worst case)."
+  nonfirm_events_per_yr:
+    low: 1
+    base: 4
+    high: 12
+    unit: events per year when only firm capacity is available
+    tag: ASSUMED
+    reason: "No UKPN outage statistics for the Harlow West circuits found. EA NTS quotes grid reliability 99.999981% (2022/23) for the campus supply, which suggests events are rare; range is for stress testing. Placed on the highest-demand days (worst case)."
+  nonfirm_event_hours:
+    low: 4
+    base: 12
+    high: 48
+    unit: h per event (circuit fault repair / planned outage)
+    tag: ASSUMED
+    reason: "No published repair-time data for these circuits."
+  reinforcement_delay_yr:
+    low: 1
+    base: 3
+    high: 5
+    unit: years until firm capacity rises (ramped connection)
+    tag: ASSUMED
+    reason: "No published UKPN programme for the campus. Scenario input for cost of delay."
+  gen_use_in_curtailment:
+    value: UNCONFIRMED
+    tag: UNCONFIRMED
+    reason: "Permit allows emergency/standby use (<=500 h/yr). Whether a DNO-instructed curtailment counts as 'emergency' is not stated; a circuit OUTAGE plausibly does. Both cases reported."
+
   # ---------------- WEATHER ----------------
   weather_station:
     value: {name: "Stansted Airport", meteostat_id: "03683", wmo: "03683"}

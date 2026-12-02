@@ -124,3 +124,40 @@ def dispatch_week(res, site_mw, cap_mw, title, out):
     b.plot(x, soc.loc[sl], color="#e69138"); b.set(ylabel="Battery MWh")
     b.tick_params(axis="x", labelrotation=20, labelsize=7)
     fig.tight_layout(); fig.savefig(out, dpi=150); plt.close(fig); return out
+
+
+def curtailment_figure(grid_df, res_b, res_g, site_mw, cap_mw, mask, out=DOCS / "fig_curtailment.png"):
+    fig = plt.figure(figsize=(11, 4.2)); gs = fig.add_gridspec(1, 2, width_ratios=[1, 1.4])
+    a = fig.add_subplot(gs[0]); b = fig.add_subplot(gs[1])
+    pv = grid_df.pivot(index="X", columns="N", values="bess_MWh")
+    im = a.imshow(np.log10(pv.to_numpy()), cmap="Oranges", aspect="auto")
+    for i in range(pv.shape[0]):
+        for j in range(pv.shape[1]):
+            a.text(j, i, f"{pv.iat[i, j]:.0f}", ha="center", va="center", fontsize=8)
+    a.set_xticks(range(pv.shape[1]), [str(c) for c in pv.columns]); a.set_yticks(range(pv.shape[0]), [f"{x:.0%}" for x in pv.index])
+    a.set(xlabel="Event length N, h", ylabel="Import allowed X (share of cap)", title="Battery-only MWh to ride through")
+    idx = np.flatnonzero(mask); sl = slice(max(0, idx[0] - 12), min(len(site_mw), idx[-1] + 13))
+    x = site_mw.index[sl]
+    b.plot(x, site_mw.iloc[sl], color="black", lw=1.2, label="Site demand")
+    lim = cap_mw * np.where(mask, grid_df.attrs.get("X", 0.5), 1.0)
+    b.step(x, lim[sl], where="mid", color="#c0504d", ls="--", label="Import limit")
+    gb = res_b.network.storage_units_t.p.sum(axis=1).clip(lower=0).to_numpy()[sl]
+    gg = res_g.network.generators_t.p["gen_exist"].to_numpy()[sl]
+    b.fill_between(x, lim[sl], lim[sl] + gb, color="#e69138", alpha=.7, step="mid", label="Battery (battery-only option)")
+    b.plot(x, lim[sl] + gg, color="#1f4e79", lw=1, ls=":", label="Generators (gens option)")
+    b.set(ylabel="MW", title="Default event: 50% import for 4 h at the peak hour", ylim=(0, site_mw.max() * 1.15))
+    b.legend(fontsize=7, frameon=False, loc="lower left"); b.tick_params(axis="x", labelrotation=20, labelsize=7)
+    fig.tight_layout(); fig.savefig(out, dpi=150); plt.close(fig); return out
+
+
+def delay_figure(df, summary, out=DOCS / "fig_cost_of_delay.png"):
+    fig, a = plt.subplots(figsize=(8, 3.8)); a2 = a.twinx()
+    a.bar(df["year"] - 0.2, df["wait_IT_forgone_MWh"] / 1e3, width=0.4, color="#9dc3e6", label="WAIT: IT forgone (GWh)")
+    a2.bar(df["year"] + 0.2, df["bridge_cost_GBPk"].fillna(0), width=0.4, color="#e69138", label="BRIDGE: extra cost (£k)")
+    a.set(xlabel="Year", ylabel="IT forgone, GWh", title=f"Firm 29 → 43.5 MVA after {summary['delay_yr']} yr: wait vs bridge "
+          f"(break-even £{summary['break_even_GBP_per_IT_MWh']:.1f}/IT MWh)")
+    a2.set_ylabel("Bridging cost, £k/yr")
+    h1, l1 = a.get_legend_handles_labels(); h2, l2 = a2.get_legend_handles_labels()
+    a.legend(h1 + h2, l1 + l2, fontsize=7, frameon=False, loc="upper right")
+    fig.text(0.01, 0.01, "Bridge = non-firm 43.5 MVA; standby generators cover N-1 events (4 x 12 h/yr, ASSUMED).", fontsize=7, color="grey")
+    fig.tight_layout(rect=(0, 0.03, 1, 1)); fig.savefig(out, dpi=150); plt.close(fig); return out

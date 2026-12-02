@@ -46,6 +46,8 @@ class Case:
     discount: str = "social"          # social (3%) or private (register range)
     allow_bess: bool = True
     gen_peak_shave: bool = False      # counterfactual: needs permit variation
+    gen_emergency: bool = False       # existing sets may run ONLY in hours where grid_pu < 1 (events)
+    grid_pu: np.ndarray | None = None # hourly grid availability as share of cap (curtailment, non-firm)
     c_rate: str = "high"              # fastest allowed C-rate (register bess_c_rate). Capex is per kWh
                                       # only (no per-kW data), so the fastest battery is never worse;
                                       # the power actually used is reported as bess_mw_used.
@@ -68,7 +70,9 @@ def build(site_mw: pd.Series, c: Case, reg: Register | None = None) -> pypsa.Net
     pf = _r(reg, "power_factor", "base", o)
     cap_mw = np.inf if c.cap_mva is None else c.cap_mva * pf
     tariff = _r(reg, "tariff_xl_p_per_kwh", "base", o) * 10.0      # p/kWh -> GBP/MWh
-    n.add("Generator", "grid", bus="site", p_nom=min(cap_mw, 10 * site_mw.max() + 1), marginal_cost=tariff)
+    gp = np.ones(len(site_mw)) if c.grid_pu is None else np.asarray(c.grid_pu, float)
+    n.add("Generator", "grid", bus="site", p_nom=min(cap_mw, 10 * site_mw.max() + 1), marginal_cost=tariff,
+          p_max_pu=gp)
     n.add("Generator", "unserved", bus="site", p_nom=site_mw.max() * 2, marginal_cost=UNSERVED_PENALTY)
 
     r = _r(reg, "discount_social", "base", o) if c.discount == "social" else _r(reg, "discount_private", k, o)
@@ -88,13 +92,14 @@ def build(site_mw: pd.Series, c: Case, reg: Register | None = None) -> pypsa.Net
                   efficiency_store=eta, efficiency_dispatch=eta,
                   marginal_cost=degr, cyclic_state_of_charge=True)
 
-    if c.gen_peak_shave:
+    if c.gen_peak_shave or c.gen_emergency:
         g = reg.get("gen_installed_mwe")
         p_gen = sum(g.values())
         fuel_l_per_mwh = reg.get("gen_fuel_lph_full_load")["DS2250"] / 1.808   # litres per MWh (permit)
         hvo_l_per_mwh = fuel_l_per_mwh * (1 + _r(reg, "hvo_consumption_penalty", k, o))
         hvo_price = _r(reg, "diesel_price_gbp_per_l", k, o) * (1 + _r(reg, "hvo_price_premium", k, o))
-        n.add("Generator", "gen_exist", bus="site", p_nom=p_gen,
+        avail = np.ones(len(site_mw)) if c.gen_peak_shave else (gp < 1 - 1e-9).astype(float)
+        n.add("Generator", "gen_exist", bus="site", p_nom=p_gen, p_max_pu=avail,
               marginal_cost=hvo_l_per_mwh * hvo_price,
               e_sum_max=p_gen * _r(reg, "gen_emergency_hours_cap", "base", o))
     return n
@@ -111,6 +116,7 @@ class Result:
     grid_mwh: float
     unserved_mwh: float
     gen_mwh: float
+    gen_hours: int                  # hours with any generator output (permit: <=500 h/yr, basis UNCONFIRMED)
     cap_shadow_gbp_per_mw_yr: float
     peak_import_mw: float
     network: pypsa.Network
@@ -140,6 +146,7 @@ def solve(site_mw: pd.Series, c: Case, reg: Register | None = None, solver: str 
                   bess_mwh_nameplate=float(mwh), bess_options=opts,
                   grid_mwh=float((gen["grid"] * w).sum()), unserved_mwh=float((gen["unserved"] * w).sum()),
                   gen_mwh=float((gen["gen_exist"] * w).sum()) if "gen_exist" in gen else 0.0,
+                  gen_hours=int((gen["gen_exist"] > 1e-3).sum()) if "gen_exist" in gen else 0,
                   cap_shadow_gbp_per_mw_yr=float(-mu.sum()), peak_import_mw=float(gen["grid"].max()),
                   network=n)
 
@@ -155,7 +162,8 @@ def check(res: Result, site_mw: pd.Series, tol: float = 1e-4) -> dict:
         e_max = n.storage_units.at[i, "p_nom_opt"] * n.storage_units.at[i, "max_hours"]
         s = n.storage_units_t.state_of_charge[i]
         soc_ok &= bool((s >= -tol).all() and (s <= e_max + tol).all())
-    cap_ok = bool((n.generators_t.p["grid"] <= n.generators.at["grid", "p_nom"] + tol).all())
+    lim = n.generators.at["grid", "p_nom"] * n.get_switchable_as_dense("Generator", "p_max_pu")["grid"]
+    cap_ok = bool((n.generators_t.p["grid"] <= lim + tol).all())
     return {"max_balance_error_MW": float(balance), "soc_within_bounds": soc_ok, "grid_cap_respected": cap_ok,
             "unserved_MWh": res.unserved_mwh}
 

@@ -78,9 +78,10 @@ def hall_shape(idx, mix: dict, reg: Register, case: str, rng) -> np.ndarray:
 
 def it_profile(halls=("KLON01", "KLON02", "KLON03"), year: int = 2025, ramp: str = "base",
                ramp_year: int = 3, mix_scenario: str = "base", case: str = "base",
-               klon03_case: str = "base", u_override: float | None = None,
+               klon03_case: str = "base", u_override: float | dict | None = None,
                seed: int = 42, reg: Register | None = None) -> pd.DataFrame:
     """Hourly IT power [MW] per hall, columns = hall names, plus 'total'.
+    u_override may be a dict {hall: u} (e.g. mature KLON-01/02, ramping KLON-03).
 
     ramp in {slow, base, fast}; ramp_year in {1, 2, 3}; u_override=1.0 gives the stress run.
     case picks low/base/high for the shape parameters; klon03_case 'high' = 22 MW Nebius reading.
@@ -89,11 +90,14 @@ def it_profile(halls=("KLON01", "KLON02", "KLON03"), year: int = 2025, ramp: str
     idx = hourly_index(year)
     rng = np.random.default_rng(seed)
     mixes = reg.scenario("workload_mix", mix_scenario)
-    u = u_override if u_override is not None else reg.get("utilisation_ramp")[ramp][ramp_year - 1]
-    if not 0 < u <= 1:
-        raise ValueError("utilisation must be in (0, 1]")
+    u_default = reg.get("utilisation_ramp")[ramp][ramp_year - 1]
+    u_of = (lambda h: u_override.get(h, u_default)) if isinstance(u_override, dict) else \
+           (lambda h: u_override if u_override is not None else u_default)
     out = {}
     for h in halls:
+        u = u_of(h)
+        if not 0 < u <= 1:
+            raise ValueError("utilisation must be in (0, 1]")
         mix = mixes[h]
         if abs(sum(mix.values()) - 1) > 1e-9:
             raise ValueError(f"{h} workload mix must sum to 1")

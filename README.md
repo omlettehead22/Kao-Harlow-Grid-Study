@@ -14,8 +14,8 @@ Tools: Python, PyPSA, Pyomo, HiGHS (GLPK as a fallback).
 | 3 | IT load profiles (AI training / inference) | ✅ done |
 | 4 | Cooling + PUE (piecewise, wet-bulb based) | ✅ done |
 | 5 | PyPSA Phase 2 + validation | ✅ done |
-| 6 | Scenarios: grid caps, N-1, curtailment, non-firm | next |
-| 7 | Pyomo cross-check + MILP generator constraints | |
+| 6 | Scenarios: grid caps, N-1, curtailment, non-firm, cost of delay | ✅ done |
+| 7 | Pyomo cross-check + MILP generator constraints | next |
 | 8 | 1-minute AI swing test, Phases 3–4, tornado, which gaps matter | |
 | 9 | One-page summary | |
 
@@ -31,6 +31,7 @@ python src/kao/load_it.py           # Phase 2 synthetic IT load summary
 python src/kao/run_module4.py       # cooling, PUE, site demand vs grid caps
 python src/kao/run_module5.py       # Phase 2 optimisation table + validation (~1 min)
 python src/kao/sweeps.py            # Pareto + max-IT sweeps (~8 min on 2 cores)
+python src/kao/run_module6.py --X 0.5 --N 4 --events 4 --hours 12 --delay 3   # every knob adjustable
 ```
 
 ## Assumption register
@@ -132,6 +133,38 @@ The battery limits are feasibility edges, not economic optima; cost rises sharpl
 - If cooling performs like the high case (Kao's SLA as an annual figure), the hot-week deficit becomes **multi-day**. The battery has to grow to 141 MWh, and the marginal MW of grid is worth about **£3.9m/yr**. Peak-shaving with the existing generators would be cheaper (£78.4m vs £81.0m/yr total) but needs a permit change.
 - A simple rule-based battery sizing (largest single event) is fine when events are isolated but **under-sizes by 3.6×** when they run back to back. That is the case for optimisation.
 - The 43.5 MVA vs 29–30 MVA question still dominates everything else.
+
+## Module 6 findings: connection scenarios
+
+All knobs are adjustable (`run_module6.py --X --N --cap --events --hours --delay`). Defaults are ASSUMED and listed in the register. Phase 2 load is U = 0.90 with base PUE unless stated.
+
+**1. Curtailment (import cut to X × cap for N hours, centred on the peak hour)**
+
+![Curtailment](docs/fig_curtailment.png)
+
+- The battery's **power** is set by X alone: 17 MW at X = 50% and 38 MW at X = 0. Its **energy** grows in line with N: 79 MWh for the default 50% / 4 h event, and about 1 GWh for a 24 h full cut.
+- The existing standby sets ride through any of these events at a fuel cost of about £37k (68 MWh). **Whether a DNO-instructed curtailment counts as "emergency" under the permit is UNCONFIRMED.**
+
+**2. Non-firm / N-1 connection (43.5 MVA normally, 29 MVA firm during events)**
+
+| Events × hours (on the worst days) | Constrained h/yr | Battery only | Generators | Generator hours vs 500 h/yr permit |
+|---|---|---|---|---|
+| 1 × 4 | 4 | 47 MWh | 40 MWh | ✓ |
+| 4 × 12 (default) | 48 | 134 MWh, +£2.8m/yr | 445 MWh, +£0.15m/yr | ✓ |
+| 12 × 12 | 144 | 134 MWh | 1,328 MWh | ✓ |
+| 4 × 48 | 192 | 458 MWh, +£10m/yr | 1,514 MWh, +£0.5m/yr | ✓ |
+| 12 × 48 | 576 | 872 MWh, +£19m/yr | 4,410 MWh | **✗ 576 h** (if the cap is site-wide; basis UNCONFIRMED) |
+
+A circuit outage is exactly what standby generators are for. So **even if only 29 MVA is firm, Phase 2 fits on a non-firm 43.5 MVA connection backed by the existing generators**, as long as constrained hours stay under the permit limit. A battery alone is the wrong tool for N-1 events.
+
+**3. Ramped connection and cost of delay (firm 29 → 43.5 MVA after 3 years; KLON-03 ramps 0.5 → 0.75 → 0.9)**
+
+![Cost of delay](docs/fig_cost_of_delay.png)
+
+- **Wait** (energise only what fits under the firm cap): **135 GWh of IT service forgone** over 3 years.
+- **Bridge** (non-firm 43.5 MVA now, generators cover the events): **£269k extra** over 3 years.
+- **Break-even: £2 per MWh of IT.** Bridging pays if one MWh of delivered IT service is worth more than £2 to the operator. This is our own model; no external revenue or NPV figures are used.
+- **Caveats:** this assumes UKPN would offer a non-firm 43.5 MVA connection and that the generators may run in N-1 events. The battery is re-sized each year in the bridge case. "Wait" scales the whole campus pro rata, a simplification.
 
 ## Data licence and attribution
 
