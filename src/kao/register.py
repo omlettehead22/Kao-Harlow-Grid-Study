@@ -65,6 +65,13 @@ class Register:
             raise ValueError(case)
         return it.get(case, it["base"])
 
+    def scenario(self, key: str, name: str):
+        """Named scenario from a dict-valued item, e.g. scenario('workload_mix', 'training_heavy')."""
+        v = self.get(key)
+        if not isinstance(v, dict) or name not in v:
+            raise KeyError(f"'{key}' has no scenario '{name}'")
+        return v[name]
+
     def tag(self, key: str) -> str:
         return self.items[key]["tag"]
 

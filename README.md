@@ -12,8 +12,8 @@ Tools: Python, PyPSA, Pyomo, HiGHS (GLPK as a fallback). No Modelica or other si
 |---|---|---|
 | 1 | Assumption register + economics (CRF) | ✅ done |
 | 2 | Weather: load, QC, wet-bulb, design year | ✅ done |
-| 3 | IT load profiles (AI training / inference) | next |
-| 4 | Cooling + PUE (piecewise, wet-bulb based) | |
+| 3 | IT load profiles (AI training / inference) | ✅ done |
+| 4 | Cooling + PUE (piecewise, wet-bulb based) | next |
 | 5 | PyPSA Phase 2 + validation | |
 | 6 | Scenarios: grid caps, N-1, curtailment, non-firm | |
 | 7 | Pyomo cross-check + MILP generator constraints | |
@@ -24,9 +24,11 @@ Tools: Python, PyPSA, Pyomo, HiGHS (GLPK as a fallback). No Modelica or other si
 
 ```bash
 pip install -r requirements.txt
+pip install -e .                    # makes `import kao` work
 python -m pytest -q                 # all tests
 python src/kao/register.py          # print the assumption register
 python src/kao/weather.py           # clean weather + year summary -> data/processed/
+python src/kao/load_it.py           # Phase 2 synthetic IT load summary
 ```
 
 ## Assumption register
@@ -41,6 +43,27 @@ Every model input lives in [`config/assumptions.yaml`](config/assumptions.yaml) 
 - **Why wet-bulb:** halls 1–2 use indirect evaporative cooling, which cools air only towards the wet-bulb temperature. Wet-bulb is computed from the ASHRAE psychrometric equations, checked against the psychrometric chart (25 °C, 50% RH → 17.9 °C) and against Stull (2011).
 - **2022 had the hottest dry-bulb (39 °C) but not the worst wet-bulb.** It was a dry heat. Under the stated rule (highest 0.4% wet-bulb among years with ≥95% observed data), the design year is **2020** (0.4% wet-bulb 20.96 °C). The highest single-hour wet-bulb was 24.2 °C, in 2019.
 - **Base year: 2025,** chosen to match the 2025 price and carbon inputs.
+
+## Module 3 findings: IT load (synthetic)
+
+![IT load](docs/fig_it_load.png)
+
+No public hall-level load data exists, so the profiles are **synthetic and every parameter is ASSUMED** (labelled ranges in the register). Each hall mixes three workload types:
+- **enterprise:** near-flat
+- **inference:** follows users through the day, lower at weekends
+- **training:** several jobs, each switching between busy and idle as a two-state Markov chain
+
+Utilisation is defined as **peak draw ÷ nameplate**, because the grid cap is about peaks.
+
+| Phase 2 case | Peak IT (MW) | Mean IT (MW) | Hours over 34.4 MW IT limit |
+|---|---|---|---|
+| Base ramp, year 3 (U = 0.90) | 31.7 | 30.2 | 0 |
+| Stress, U = 1.0 | 35.2 | 33.6 | 2,444 |
+| Stress, U = 1.0, KLON-03 = 22 MW (Nebius reading) | 39.6 | 37.8 | 8,688 |
+
+- At PUE 1.2, the base case fits under the dated 43.5 MVA. The hypothesis only breaks when the halls run near nameplate, and it breaks badly if the 22 MW Nebius figure is IT load.
+- The halls show **no peak diversity**: all three hit their peak in the same hour. The training jobs are busy about 97% of the time, so they line up with the weekday inference peak. This is conservative for grid sizing.
+- PUE is held flat at 1.2 here. Module 4 replaces it with a cooling load that varies hour by hour with wet-bulb.
 
 ## Data licence and attribution
 

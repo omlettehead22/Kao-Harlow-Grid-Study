@@ -28,3 +28,27 @@ def weather_overview(w, summ, design_year, base_year=2025, out=DOCS / "fig_weath
     fig.tight_layout(rect=(0, 0.03, 1, 1))
     fig.savefig(out, dpi=150); plt.close(fig)
     return out
+
+
+def it_load_overview(profiles: dict, it_limit_mw: float, out=DOCS / "fig_it_load.png"):
+    """profiles: {label: DataFrame from it_profile}; first entry is the base case."""
+    base_label, base = next(iter(profiles.items()))
+    fig, (a, b) = plt.subplots(1, 2, figsize=(11, 4))
+    wk = base.loc["2025-07-07":"2025-07-13 23:00"]
+    a.stackplot(wk.index, wk["KLON01"], wk["KLON02"], wk["KLON03"],
+                labels=["KLON-01", "KLON-02", "KLON-03"], colors=["#9dc3e6", "#5b9bd5", "#1f4e79"])
+    a.axhline(it_limit_mw, color="#c0504d", ls="--", lw=1)
+    a.text(wk.index[0], it_limit_mw + 0.3, f"IT limit {it_limit_mw:.1f} MW (43.5 MVA, pf 0.95, PUE 1.2)", fontsize=7, color="#c0504d")
+    a.set(title=f"One July week, {base_label}", ylabel="IT power, MW", ylim=(0, 44))
+    a.tick_params(axis="x", labelrotation=30, labelsize=7)
+    a.legend(fontsize=7, frameon=True, loc="upper right", ncol=3)
+    for (lab, df), c in zip(profiles.items(), ["#1f4e79", "#e69138", "#6aa84f", "#999999", "#c0504d"]):
+        x = np.sort(df["total"].to_numpy())[::-1]
+        b.plot(np.arange(len(x)), x, color=c, label=lab, lw=1.3)
+    b.axhline(it_limit_mw, color="#c0504d", ls="--", lw=1)
+    b.set(title="Phase 2 IT load duration curve", xlabel="Hours per year exceeded", ylabel="IT power, MW", ylim=(15, 42))
+    b.legend(fontsize=7, frameon=False, loc="lower left")
+    fig.text(0.01, 0.01, "Synthetic profiles from ASSUMED parameters (config/assumptions.yaml). Not measured Kao data.", fontsize=7, color="grey")
+    fig.tight_layout(rect=(0, 0.03, 1, 1))
+    fig.savefig(out, dpi=150); plt.close(fig)
+    return out

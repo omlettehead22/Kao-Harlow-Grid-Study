@@ -308,6 +308,81 @@ items:
     source: brief
     note: "Reference for Part 4 only; the 1-minute synthetic profile itself is ASSUMED."
 
+  # ---------------- WORKLOAD SHAPE (Module 3) - all ASSUMED, no public hall-level data ----------------
+  workload_mix:
+    value:
+      base:
+        KLON01: {enterprise: 0.5, training: 0.3, inference: 0.2}
+        KLON02: {enterprise: 0.5, training: 0.3, inference: 0.2}
+        KLON03: {enterprise: 0.0, training: 0.6, inference: 0.4}
+      training_heavy:
+        KLON01: {enterprise: 0.3, training: 0.6, inference: 0.1}
+        KLON02: {enterprise: 0.3, training: 0.6, inference: 0.1}
+        KLON03: {enterprise: 0.0, training: 0.9, inference: 0.1}
+      inference_heavy:
+        KLON01: {enterprise: 0.4, training: 0.1, inference: 0.5}
+        KLON02: {enterprise: 0.4, training: 0.1, inference: 0.5}
+        KLON03: {enterprise: 0.0, training: 0.2, inference: 0.8}
+    unit: share of hall IT power by workload type
+    tag: ASSUMED
+    reason: "No published hall-level split. Kao describes historic workloads as 'advanced cloud and enterprise' (Data Centre Magazine, Aug 2026); Nebius says part of its Harlow capacity serves inference (Token Factory). Shares are scenarios, not facts."
+  training_mean_run_h:
+    low: 24
+    base: 72
+    high: 168
+    unit: h (mean length of a training job's busy spell)
+    tag: ASSUMED
+    reason: "No public job-length statistics for these halls. Two-state Markov chain parameter."
+  training_mean_gap_h:
+    low: 1
+    base: 2
+    high: 6
+    unit: "h (mean idle gap between spells; restarts, failures, rescheduling)"
+    tag: ASSUMED
+    reason: "No public data."
+  training_idle_frac:
+    low: 0.25
+    base: 0.35
+    high: 0.50
+    unit: share of peak IT power drawn when GPUs idle (servers, network, storage stay on)
+    tag: ASSUMED
+    reason: "No measured hall-level idle fraction found. To be tested in tornado."
+  training_jobs_per_hall:
+    low: 1
+    base: 4
+    high: 10
+    unit: independent jobs sharing a hall (more jobs = smoother hall load)
+    tag: ASSUMED
+    reason: "1 = a single tenant running one large job (worst case for variability)."
+  inference_diurnal_amp:
+    low: 0.10
+    base: 0.20
+    high: 0.30
+    unit: peak-to-trough depth as share of inference peak
+    tag: ASSUMED
+    reason: "Inference follows user demand through the day. No published UK inference load curve found."
+  inference_peak_hour_local:
+    low: 11
+    base: 14
+    high: 20
+    unit: hour of day, Europe/London
+    tag: ASSUMED
+    reason: "Assumed working-day peak. Sensitivity only."
+  inference_weekend_factor:
+    low: 0.80
+    base: 0.90
+    high: 1.00
+    unit: multiplier on the diurnal swing at weekends
+    tag: ASSUMED
+    reason: "Assumed lower weekend demand."
+  enterprise_diurnal_amp:
+    low: 0.02
+    base: 0.05
+    high: 0.10
+    unit: peak-to-trough depth as share of enterprise peak
+    tag: ASSUMED
+    reason: "Enterprise/colo IT load is commonly near-flat; no site figure."
+
   # ---------------- WEATHER ----------------
   weather_station:
     value: {name: "Stansted Airport", meteostat_id: "03683", wmo: "03683"}
