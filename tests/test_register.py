@@ -9,12 +9,12 @@ def test_real_register_loads_and_validates():
     assert r.get("it_klon03_mw") == 17.6 and r.get("it_klon03_mw", "high") == 22.0
     assert r.tag("gen_emergency_hours_cap") == "SOURCED"
 
-def test_open_questions_are_listed_and_blocked():
-    r = Register()
-    qs = r.open_questions()
-    assert set(qs) == {"cooling_curve_halls12", "cooling_curve_hall3"}  # Module 4 picks these
+def test_no_open_questions_and_ask_items_blocked(tmp_path):
+    assert Register().open_questions() == []          # every gap now has a value or a range
+    r = Register(_write(tmp_path, {"x": {"status": "ASK", "tag": "ASSUMED", "reason": "r"}}))
+    assert r.open_questions() == ["x"]
     with pytest.raises(RegisterError):
-        r.get("cooling_curve_halls12")
+        r.get("x")
 
 def test_sourced_missing_values():
     r = Register()

@@ -12,8 +12,8 @@ Tools: Python, PyPSA, Pyomo, HiGHS (GLPK as a fallback).
 | 1 | Assumption register + economics (CRF) | ✅ done |
 | 2 | Weather: load, QC, wet-bulb, design year | ✅ done |
 | 3 | IT load profiles (AI training / inference) | ✅ done |
-| 4 | Cooling + PUE (piecewise, wet-bulb based) | next |
-| 5 | PyPSA Phase 2 + validation | |
+| 4 | Cooling + PUE (piecewise, wet-bulb based) | ✅ done |
+| 5 | PyPSA Phase 2 + validation | next |
 | 6 | Scenarios: grid caps, N-1, curtailment, non-firm | |
 | 7 | Pyomo cross-check + MILP generator constraints | |
 | 8 | 1-minute AI swing test, Phases 3–4, tornado, which gaps matter | |
@@ -28,6 +28,7 @@ python -m pytest -q                 # all tests
 python src/kao/register.py          # print the assumption register
 python src/kao/weather.py           # clean weather + year summary -> data/processed/
 python src/kao/load_it.py           # Phase 2 synthetic IT load summary
+python src/kao/run_module4.py       # cooling, PUE, site demand vs grid caps
 ```
 
 ## Assumption register
@@ -63,6 +64,38 @@ Utilisation is defined as **peak draw ÷ nameplate**, because the grid cap is ab
 - At PUE 1.2, the base case fits under the dated 43.5 MVA. The hypothesis only breaks when the halls run near nameplate, and it breaks badly if the 22 MW Nebius figure is IT load.
 - The halls show **no peak diversity**: all three hit their peak in the same hour. The training jobs are busy about 97% of the time, so they line up with the weekday inference peak. This is conservative for grid sizing.
 - PUE is held flat at 1.2 here. Module 4 replaces it with a cooling load that varies hour by hour with wet-bulb.
+
+## Module 4 findings: cooling and PUE
+
+![Cooling](docs/fig_cooling.png)
+
+No cooling curve for Kao's halls is published, so the model separates **shape** from **level**:
+- **Shape:** how the equipment works. Halls 1–2 use indirect evaporative cooling with no compressors: fans only when dry-bulb is at or below 16 °C, then fan and spray power rise with wet-bulb up to the exchanger limit (Wei et al. 2024, *Buildings* 14:3623). Hall 3 sends ~75% of its heat to direct-to-chip liquid (Vertiv/NVIDIA) and the rest to air.
+- **Level:** calibrated so the base-year annual mean hits three published anchors.
+  - Low: Excool vendor pPUE 1.025 for London.
+  - Base: Excool "indirect adiabatic PUE 1.15".
+  - High: Kao SLA 1.2.
+- **What the model predicts** (not calibrated): the hourly swing, the **peak-hour PUE** (what the grid cap sees) and the design-year behaviour.
+
+Electrical losses (UPS, distribution, lighting) are 2% / 5.5% / 7% of IT. The 2% is from Zhang, Masanet & Wang; the 7% from an AI data-centre grid review. Both are on arXiv and linked in the register.
+
+| Case (2025 weather, U = 0.90) | Annual campus PUE | Campus PUE at site peak | Site peak (MW) |
+|---|---|---|---|
+| Low | 1.039 | 1.053 | 33.4 |
+| Base | 1.135 | 1.190 | 37.7 |
+| High | 1.189 | 1.268 | 40.2 |
+
+**Comparison with published values.** The base annual PUE of 1.135 lies inside the published cool-climate IEC band (1.06–1.15, unrated) and below Kao's SLA of 1.2. The high case meets the SLA for halls 1–2 by construction.
+
+**What it means for the grid cap (Phase 2):**
+- **At 43.5 MVA (41.3 MW):**
+  - Base case at U = 0.90: fits.
+  - Base case at U = 1.0: over in 122 h by up to 0.56 MW (30 MWh/yr). This is a battery-sized problem.
+  - High case at U = 1.0: over in 1,646 h by up to 3.3 MW (1.6 GWh/yr).
+- **At 30 MVA or N-1 (29 MVA):** Phase 2 is over the cap in **all 8,760 hours**, by 9–17 MW. That is a grid-upgrade problem, which no battery solves. Settling the true firm capacity is therefore the most important open question so far.
+- **Peak PUE matters more than annual PUE.** At 1.19 (base), the hypothesis's flat 1.2 is close for peaks but overstates annual energy.
+- **No compressors means a thermal risk.** Supply air cannot be held at 24 °C in about 86 h/yr (1,730 h in 20 years). It exceeds the ASHRAE recommended 27 °C in 65 h over 20 years and never exceeds the allowable 32 °C.
+- **Design year.** Peak PUE is the same in 2020 and 2025, because the curve saturates at the wet-bulb limit in both years. The hotter year adds hours at peak but does not raise the peak itself.
 
 ## Data licence and attribution
 

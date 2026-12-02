@@ -85,14 +85,94 @@ items:
     tag: UNCONFIRMED
     source: brief
     note: "Unrated source. Base 1.10 is the midpoint, used only as a comparison band, never as a model input."
-  cooling_curve_halls12:
-    status: ASK
+  # ---- Module 4 cooling model (no Kao-specific curve is published; shape from physics, level from anchors) ----
+  elec_loss_frac:
+    low: 0.02
+    base: 0.055
+    high: 0.07
+    unit: non-cooling overhead (UPS, MV/LV distribution, lighting) per kW IT
+    tag: UNCONFIRMED
+    source: "https://arxiv.org/pdf/2611.23903 ; https://arxiv.org/pdf/2610.09060"
+    note: "Low = 99% UPS + 0.5% distribution + 0.5% lighting (Zhang, Masanet & Wang, best practice). High = UPS 2-4% + MV/LV distribution 2-3% conversion losses (AI DC grid review) -> 4-7%. Base = midpoint 5.5% (our arithmetic). Treated as proportional to IT load."
+  supply_air_c:
+    low: 24
+    base: 24
+    high: 27
+    unit: degC supply air to IT (12 K rise to return)
+    tag: UNCONFIRMED
+    source: "https://www.slideshare.net/slideshow/dcw-2014-presentation/45939931 ; https://www.mdpi.com/2075-5309/14/11/3623"
+    note: "Both sources model 24 degC supply / 36 degC return. Excool: supply may rise to 27 (ASHRAE recommended) or 32 (allowable). Kao's own setpoints not published."
+  air_delta_t_k:
+    base: 12
+    unit: K return minus supply
+    tag: UNCONFIRMED
+    source: "https://www.slideshare.net/slideshow/dcw-2014-presentation/45939931"
+  iec_wet_effectiveness:
+    low: 0.60
+    base: 0.70
+    high: 0.80
+    unit: wet-bulb effectiveness of the IEC heat exchanger
+    tag: UNCONFIRMED
+    source: https://www.mdpi.com/2075-5309/14/11/3623
+    note: "Wei et al. 2024 (Buildings 14:3623) use 70% (wet), 60% (dry). Range ASSUMED +-0.1. Sets the wet-bulb limit: Twb_lim = Ts + dT - dT/eps (18.9 degC base)."
+  iec_dry_limit_tdb_c:
+    low: 14
+    base: 16
+    high: 18
+    unit: degC outdoor dry-bulb below which sprays are off (dry, fans-only mode)
+    tag: UNCONFIRMED
+    source: https://www.mdpi.com/2075-5309/14/11/3623
+    note: "Wei et al. 2024: IEC spray off below 16 degC. One paper, different unit; range ASSUMED +-2 K."
+  iec_wet_onset_twb_c:
+    low: 10
+    base: 12
+    high: 14
+    unit: degC wet-bulb at which wet-mode fan/pump power starts to climb
     tag: ASSUMED
-    reason: "IEC pPUE vs wet-bulb curve not published for Kao. Low/base/high curves to be proposed in Module 4 from a published source the user approves."
-  cooling_curve_hall3:
-    status: ASK
+    reason: "Not published. Breakpoint of the piecewise-linear curve."
+  iec_peak_to_dry_ratio:
+    low: 1.5
+    base: 2.0
+    high: 2.6
+    unit: specific cooling power at the wet-bulb limit / in dry mode
     tag: ASSUMED
-    reason: "Hybrid DLC + air. Liquid fraction and CDU/dry-cooler curve not published. Module 4."
+    source: https://www.mdpi.com/2075-5309/14/11/3623
+    reason: "High = Wei et al. Urumqi hourly unit power max/min 60.2/23.27 kW = 2.59 (includes ~3% hybrid-mode hours, so an upper bound). Low/base ASSUMED."
+  iec_annual_cooling_frac:
+    low: 0.025
+    base: 0.095
+    high: 0.13
+    unit: annual cooling kW per kW IT (calibration anchor, base year 2025)
+    tag: ASSUMED
+    source: "https://www.slideshare.net/slideshow/dcw-2014-presentation/45939931 ; https://www.cadence.com/en_US/home/resources/success-stories/kao-data-and-cadence-ss.html"
+    reason: "Three published anchors, our arithmetic: low = Excool vendor pPUE 1.025 for London (100% free cooling); base = Excool 'indirect adiabatic PUE = 1.15' minus base elec losses 0.055; high = Kao SLA PUE 1.2 minus HIGH elec losses 0.07, so the high case lands exactly on the SLA. Vendor figures are unrated."
+  dlc_liquid_fraction:
+    low: 0.70
+    base: 0.75
+    high: 0.80
+    unit: share of hall-3 IT heat removed by direct-to-chip liquid
+    tag: UNCONFIRMED
+    source: https://www.vertiv.com/en-emea/about/news-and-insights/articles/blog-posts/quantifying-data-center-pue-when-introducing-liquid-cooling/
+    note: "Vertiv/NVIDIA (ASME paper summary): 'approximately 75%' of load can be cooled by direct-to-chip. Range ASSUMED +-5 pts. Residual air heat assumed handled by the IEC curve (ASSUMED)."
+  dlc_annual_cooling_frac:
+    low: 0.01
+    base: 0.055
+    high: 0.10
+    unit: annual liquid-loop cooling kW per kW of liquid-cooled heat
+    tag: UNCONFIRMED
+    source: https://arxiv.org/pdf/2611.23903
+    note: "Zhang, Masanet & Wang: advanced CPUE 1.01-1.02 (low); median full-system PUE 1.075 for dry coolers minus their 1.02 for UPS/distribution/lighting = 0.055 (base, our arithmetic). High ASSUMED (global max 1.191 is a hot-climate case)."
+  dlc_peak_to_min_ratio:
+    low: 1.2
+    base: 1.5
+    high: 2.0
+    unit: liquid-loop specific power at Tdb_hi / at Tdb_lo (dry-cooler fans ramp with dry-bulb)
+    tag: ASSUMED
+    reason: "Not published for a UK dry-cooler loop."
+  dlc_ramp_tdb_c:
+    value: {lo: 10, hi: 30}
+    tag: ASSUMED
+    reason: "Dry-bulb range over which dry-cooler fan power ramps. Not published."
 
   # ---------------- GRID ----------------
   grid_cap_mva_dated:
