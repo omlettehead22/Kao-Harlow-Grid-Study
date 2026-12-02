@@ -4,8 +4,7 @@
 
 The question: at the dated 43.5 MVA supply (about 41 MW at 0.95 power factor) and PUE 1.2, the campus can run about 34 MW of IT. Phase 2 (KLON-01/02/03, 35.2 MW IT) is just over that line. What is the least-cost mix of grid capacity, battery, generators and cooling for each build phase?
 
-Tools: Python, PyPSA, Pyomo, HiGHS (GLPK as a fallback). No Modelica or other simulators.
-
+Tools: Python, PyPSA, Pyomo, HiGHS (GLPK as a fallback). 
 ## Status
 
 | # | Module | State |
