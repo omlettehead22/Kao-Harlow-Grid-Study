@@ -170,13 +170,21 @@ items:
     source: brief
     note: "European data. Base = midpoint."
   diesel_price_gbp_per_l:
-    status: ASK
+    low: 1.594
+    base: 1.594
+    high: 1.913
+    unit: GBP/litre
+    tag: SOURCED
+    source: https://assets.publishing.service.gov.uk/media/6aba2810fe72ed1e2b02f0e7/Quarterly_Energy_Prices_September_2026.pdf
+    note: "DESNZ QEP Sep 2026: mid-month UK retail diesel 191.3 p/l (incl. duty and 20% VAT). Base/low = ex-VAT 191.3/1.2 = 159.4 p/l (business reclaims VAT; our arithmetic). High = full retail. Road-fuel retail used as proxy for bulk generator fuel: delivered bulk price NOT published. HVO price = diesel x (1 + hvo_price_premium). Fuel cost is small in the emergency-only base case."
+  gen_new_capex_usd_per_kw:
+    low: 350
+    base: 675
+    high: 1000
+    unit: USD/kW
     tag: UNCONFIRMED
-    reason: "Needed for fuel cost. Not in brief. To be sourced (e.g. DESNZ/BEIS fuel price stats) before Module 5."
-  gen_new_capex_gbp_per_kw:
-    status: ASK
-    tag: ASSUMED
-    reason: "Only needed if the optimiser may ADD generators. Existing sets are sunk cost. Before Module 5."
+    source: "https://searchdatacenter.techtarget.com/feature/Data-center-backup-generators-for-mission-critical-loads ; https://www.latitudemedia.com/news/the-data-center-boom-is-a-diesel-generator-boom/"
+    note: "Low = Cummins guidance via TechTarget, 'at least $350/kW' for 1-3 MW standby sets, EXCLUDING contractor markup and installation (undated). High = ~$1,000/kW (Latitude Media, June 2025 estimate; secondary). Base = midpoint. US prices. Only used if the optimiser may ADD generators; existing sets are sunk cost."
 
   # ---------------- MARKET / ECONOMICS ----------------
   tariff_xl_p_per_kwh:
@@ -215,9 +223,13 @@ items:
     tag: ASSUMED
     reason: "No published Kao WACC. Range proposed for sweep; USER TO CONFIRM."
   fx_usd_per_gbp:
-    status: ASK
-    tag: UNCONFIRMED
-    reason: "Needed to put the $/kWh BESS figure in GBP. Look up a dated rate before Module 5."
+    low: 1.3042
+    base: 1.3238
+    high: 1.3790
+    unit: USD per GBP
+    tag: SOURCED
+    source: https://www.bankofengland.co.uk/boeapps/database/Rates.asp?rateview=L
+    note: "Bank of England spot, 12 Nov 2026: 1.3238. Low/high = BoE 52-week low/high shown on the BoE rates page (page date not shown in our snapshot; treat range as UNCONFIRMED)."
 
   # ---------------- BESS ----------------
   bess_capex_usd_per_kwh_turnkey_4h:

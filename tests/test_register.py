@@ -12,9 +12,15 @@ def test_real_register_loads_and_validates():
 def test_open_questions_are_listed_and_blocked():
     r = Register()
     qs = r.open_questions()
-    assert "diesel_price_gbp_per_l" in qs and "fx_usd_per_gbp" in qs
+    assert set(qs) == {"cooling_curve_halls12", "cooling_curve_hall3"}  # Module 4 picks these
     with pytest.raises(RegisterError):
-        r.get("diesel_price_gbp_per_l")
+        r.get("cooling_curve_halls12")
+
+def test_sourced_missing_values():
+    r = Register()
+    assert r.get("fx_usd_per_gbp") == 1.3238
+    assert r.get("diesel_price_gbp_per_l", "high") == pytest.approx(1.913)
+    assert r.get("diesel_price_gbp_per_l") == pytest.approx(1.913 / 1.2, abs=1e-3)
 
 def test_hypothesis_arithmetic():
     # 43.5 MVA x 0.95 / PUE 1.2 = 34.4 MW IT  < Phase 2 = 35.2 MW IT
