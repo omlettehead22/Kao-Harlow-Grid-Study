@@ -143,14 +143,14 @@ All knobs are adjustable (`run_module6.py --X --N --cap --events --hours --delay
 ![Curtailment](docs/fig_curtailment.png)
 
 - The battery's **power** is set by X alone: 17 MW at X = 50% and 38 MW at X = 0. Its **energy** grows in line with N: 79 MWh for the default 50% / 4 h event, and about 1 GWh for a 24 h full cut.
-- The existing standby sets ride through any of these events at a fuel cost of about £37k (68 MWh). **Whether a DNO-instructed curtailment counts as "emergency" under the permit is UNCONFIRMED.**
+- The existing standby sets ride through the default event for a net extra £23k/yr (68 MWh of fuel, less the grid energy it replaces). **Whether a DNO-instructed curtailment counts as "emergency" under the permit is UNCONFIRMED.**
 
 **2. Non-firm / N-1 connection (43.5 MVA normally, 29 MVA firm during events)**
 
 | Events × hours (on the worst days) | Constrained h/yr | Battery only | Generators | Generator hours vs 500 h/yr permit |
 |---|---|---|---|---|
 | 1 × 4 | 4 | 47 MWh | 40 MWh | ✓ |
-| 4 × 12 (default) | 48 | 134 MWh, +£2.8m/yr | 445 MWh, +£0.15m/yr | ✓ |
+| 4 × 12 (default) | 48 | 134 MWh, +£2.9m/yr | 445 MWh, +£0.15m/yr | ✓ |
 | 12 × 12 | 144 | 134 MWh | 1,328 MWh | ✓ |
 | 4 × 48 | 192 | 458 MWh, +£10m/yr | 1,514 MWh, +£0.5m/yr | ✓ |
 | 12 × 48 | 576 | 872 MWh, +£19m/yr | 4,410 MWh | **✗ 576 h** (if the cap is site-wide; basis UNCONFIRMED) |
