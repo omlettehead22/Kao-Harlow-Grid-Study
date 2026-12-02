@@ -1,0 +1,13 @@
+# Verified to install and solve together on Python 3.13 (2026-12-02)
+pypsa==1.4.0
+linopy==0.10.1
+pyomo==6.11.0
+highspy==1.16.0
+pandas==3.0.5
+numpy==2.5.3
+xarray==2026.9.0
+scipy==1.18.1
+matplotlib==3.11.2
+PyYAML==6.0.3
+pytest==9.1.1
+# GLPK fallback is a system binary (glpsol), not a pip package: apt install glpk-utils

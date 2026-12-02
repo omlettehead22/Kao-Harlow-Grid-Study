@@ -1,0 +1,303 @@
+# ASSUMPTION REGISTER — Kao Data Harlow independent public-data study
+# NOT Kao Data's internal design. Every item carries a tag:
+#   SOURCED      a published figure (source = URL, or the user's brief of 2026-12-01)
+#   UNCONFIRMED  published but conflicting / unrated / dated
+#   ASSUMED      no public figure; a labelled range (low/base/high) that the model sweeps
+# status: ASK  = no value yet; must be supplied or sourced before the module that uses it.
+#
+# Numeric items use base (+ optional low/high). Text items use value.
+# "brief" = user's case-study brief, facts checked 2026-12-01 (URL to be added by user).
+
+items:
+
+  # ---------------- CAMPUS / IT ----------------
+  it_klon01_mw:
+    base: 8.8
+    unit: MW IT
+    tag: SOURCED
+    source: brief
+  it_klon02_mw:
+    base: 8.8
+    unit: MW IT
+    tag: SOURCED
+    source: https://kaodata.com/?p=910
+    note: "Kao: 8.8 MW, 'can be scaled and expanded to 10MW'; press later called it 10MW."
+  it_klon03_mw:
+    low: 17.6
+    base: 17.6
+    high: 22.0
+    unit: MW IT
+    tag: UNCONFIRMED
+    source: https://kaodata.com/discover/news/kao-data-announces-construction-of-a-new-17-6mw-liquid-cooled-ai-data-centre-in-harlow
+    note: "17.6 MW SOURCED. High case = Nebius 22 MW lease read as IT load (user-approved sensitivity). Which hall(s) Nebius occupies is not public."
+  nebius_lease_mw:
+    base: 22.0
+    unit: MW (basis unstated)
+    tag: UNCONFIRMED
+    source: https://kaodata.com/discover/news/nebius-chooses-kao-datas-harlow-campus-for-major-ai-infrastructure-deployment/
+    note: "10-year agreement, June 2026. Not stated whether IT or facility MW, nor which building."
+  it_klon04_mw:
+    base: 36.0
+    unit: MW IT
+    tag: SOURCED
+    source: brief
+    note: "Planned. EA permit variation (Mar 2025) says KLON-04 designs still unknown."
+  campus_it_full_build_mw:
+    base: 71.0
+    unit: MW IT
+    tag: UNCONFIRMED
+    source: brief
+    note: "Conflict: older Kao deck 40->83 MW; datacentermap KLON-04 page also quotes 83 MW. 71 = 8.8+8.8+17.6+36 (4 buildings, excludes Plot F)."
+  campus_it_potential_mw:
+    base: 150.0
+    unit: MW IT
+    tag: SOURCED
+    source: brief
+  klon03_go_live:
+    value: {base: "2026-Q4", late: "2027-Q2"}
+    tag: UNCONFIRMED
+    source: "https://consult.environment-agency.gov.uk/psc/cmr-we4588ab-v017-9na-harlow-operations-limited/supporting_documents/Application%20%20Variation%20V002%20%20NonTechnical%20Summary%20v1.0%2031032025.pdf"
+    note: "EA NTS (Mar 2025): KLON-03 generator commissioning due Q4 2026. Kao (kaodata.com/?p=1702): KLON-03 'coming online' in 2026. Baxtel (unrated): 2027. Late case is a scenario, not a sourced date."
+  klon04_go_live:
+    value: {base: "2029"}
+    tag: UNCONFIRMED
+    source: https://baxtel.com/campus/kao-data-harlow-campus
+    note: "Unrated aggregator only. Treated as scenario input."
+  plotf_added_it_mw:
+    low: 0
+    base: 0
+    high: 79
+    step: 5
+    unit: MW IT
+    tag: ASSUMED
+    reason: "No published MW for KLON-07/08. Sweep 0 to (150-71) MW, user-approved."
+
+  # ---------------- COOLING / PUE ----------------
+  pue_sla:
+    base: 1.2
+    tag: SOURCED
+    source: https://www.cadence.com/en_US/home/resources/success-stories/kao-data-and-cadence-ss.html
+    note: "PUE 1.2 'even at partial loads'; KLON-01 described as 100% free-cooling (no mechanical refrigeration)."
+  pue_cool_climate_iec:
+    low: 1.06
+    base: 1.10
+    high: 1.15
+    tag: UNCONFIRMED
+    source: brief
+    note: "Unrated source. Base 1.10 is the midpoint, used only as a comparison band, never as a model input."
+  cooling_curve_halls12:
+    status: ASK
+    tag: ASSUMED
+    reason: "IEC pPUE vs wet-bulb curve not published for Kao. Low/base/high curves to be proposed in Module 4 from a published source the user approves."
+  cooling_curve_hall3:
+    status: ASK
+    tag: ASSUMED
+    reason: "Hybrid DLC + air. Liquid fraction and CDU/dry-cooler curve not published. Module 4."
+
+  # ---------------- GRID ----------------
+  grid_cap_mva_dated:
+    base: 43.5
+    unit: MVA
+    tag: UNCONFIRMED
+    source: brief
+    note: "SOURCED but predates expansion. Three 33 kV circuits."
+  grid_cap_mva_early_report:
+    base: 30.0
+    unit: MVA
+    tag: UNCONFIRMED
+    source: brief
+    note: "30 MVA transformer figure from an earlier report."
+  grid_n1_firm_mva:
+    low: 29.0
+    base: 29.0
+    high: 43.5
+    unit: MVA
+    tag: ASSUMED
+    reason: "Low/base = 2/3 x 43.5 (three equal units, one out). High = 43.5 if already firm: EA NTS states 'Both feeds can support 100% load' (pre-KLON-03). User-approved."
+    source: "https://consult.environment-agency.gov.uk/psc/cmr-we4588ab-v017-9na-harlow-operations-limited/supporting_documents/Application%20%20Variation%20V002%20%20NonTechnical%20Summary%20v1.0%2031032025.pdf"
+  power_factor:
+    low: 0.92
+    base: 0.95
+    high: 0.98
+    tag: ASSUMED
+    reason: "No published site power factor. User-approved default."
+
+  # ---------------- GENERATORS (EA permit EPR/WE4588AB/V002) ----------------
+  gen_installed_mwe:
+    value: {KLON01: 12.512, KLON02: 12.656, KLON03: 35.2}
+    unit: MWe
+    tag: SOURCED
+    source: "https://consult.environment-agency.gov.uk/psc/cmr-we4588ab-v017-9na-harlow-operations-limited/supporting_documents/Application%20%20Variation%20V002%20%20Appendix%20B%20%20Thermal%20Schedule%2031032025.pdf"
+    note: "KLON01 = 3 x 1.760 (SDMO X2200C) + 4 x 1.808 (MTU DS2250); KLON02 = 7 x 1.808; KLON03 = 11 x 3.200 (DS4000). Arithmetic is ours. Permit tables total 17 new sets; its conclusion says '24no.' - conflict noted."
+  gen_efficiency:
+    low: 0.392
+    base: 0.395
+    high: 0.400
+    unit: "- (electrical out / fuel thermal in, full load)"
+    tag: SOURCED
+    source: "same EA thermal schedule"
+    note: "Derived: 1.760/4.48=0.393, 1.808/4.61=0.392, 3.200/8.01=0.400. Part-load efficiency NOT published (Module 7 MILP will need a range)."
+  gen_fuel_lph_full_load:
+    value: {SDMO_X2200C: 458.0, DS2250: 471.1, DS4000: 818.0}
+    unit: litre/h
+    tag: SOURCED
+    source: "same EA thermal schedule"
+  gen_emergency_hours_cap:
+    base: 500
+    unit: h/yr
+    tag: SOURCED
+    source: https://assets.publishing.service.gov.uk/media/6a202c72dbcb60fc6ccb29d2/Application_Variation_V002_Decision_Document_-_03062026.pdf
+    note: "Permit condition 2.3.6 (emergency/standby incl. repairs). Testing < 50 h. Base case: generators emergency-only (user-approved). Peak-shaving case labelled 'needs permit variation'."
+  hvo_storage_l:
+    value: {initial: 45000, full_build: 750000}
+    unit: litre
+    tag: SOURCED
+    source: https://computerweekly.com/news/252504147/Kao-Data-claims-UK-first-with-push-to-ditch-diesel-for-biofuel-in-datacentre-backup-generators
+  hvo_consumption_penalty:
+    low: 0.03
+    base: 0.045
+    high: 0.06
+    unit: fraction more litres than diesel
+    tag: UNCONFIRMED
+    source: brief
+    note: "European data. Base = midpoint."
+  hvo_price_premium:
+    low: 0.15
+    base: 0.275
+    high: 0.40
+    unit: fraction over diesel
+    tag: UNCONFIRMED
+    source: brief
+    note: "European data. Base = midpoint."
+  diesel_price_gbp_per_l:
+    status: ASK
+    tag: UNCONFIRMED
+    reason: "Needed for fuel cost. Not in brief. To be sourced (e.g. DESNZ/BEIS fuel price stats) before Module 5."
+  gen_new_capex_gbp_per_kw:
+    status: ASK
+    tag: ASSUMED
+    reason: "Only needed if the optimiser may ADD generators. Existing sets are sunk cost. Before Module 5."
+
+  # ---------------- MARKET / ECONOMICS ----------------
+  tariff_xl_p_per_kwh:
+    base: 22.25
+    unit: p/kWh incl. CCL
+    tag: SOURCED
+    source: brief
+    note: "DESNZ Q2 2026, >150 GWh/yr band. Base tariff, flat (user-approved)."
+  tariff_avg_p_per_kwh:
+    base: 24.51
+    unit: p/kWh incl. CCL
+    tag: SOURCED
+    source: brief
+  wholesale_2025_gbp_per_mwh:
+    base: 80.92
+    tag: SOURCED
+    source: brief
+  carbon_g_per_kwh:
+    low: 126.5
+    base: 126.5
+    high: 176.0
+    tag: SOURCED
+    source: brief
+    note: "Base ~126-127 (midpoint 126.5); sensitivities 147 (DESNZ generation basis) and 176 (Electricity Maps)."
+  discount_social:
+    base: 0.03
+    unit: real, yrs 1-30
+    tag: SOURCED
+    source: brief
+    note: "HM Treasury Green Book."
+  discount_private:
+    low: 0.05
+    base: 0.08
+    high: 0.12
+    unit: real
+    tag: ASSUMED
+    reason: "No published Kao WACC. Range proposed for sweep; USER TO CONFIRM."
+  fx_usd_per_gbp:
+    status: ASK
+    tag: UNCONFIRMED
+    reason: "Needed to put the $/kWh BESS figure in GBP. Look up a dated rate before Module 5."
+
+  # ---------------- BESS ----------------
+  bess_capex_usd_per_kwh_turnkey_4h:
+    low: 130
+    high: 175
+    base: 152.5
+    tag: UNCONFIRMED
+    source: brief
+    note: "Unrated vendor."
+  bess_capex_gbp_per_kwh_uk_small:
+    low: 350
+    high: 550
+    base: 450
+    tag: UNCONFIRMED
+    source: brief
+    note: "Small-scale UK commercial; upper end of the sensitivity."
+  bess_rte_ac:
+    low: 0.88
+    base: 0.90
+    high: 0.92
+    tag: UNCONFIRMED
+    source: brief
+  bess_cycle_life:
+    low: 6000
+    base: 8000
+    high: 10000
+    unit: cycles
+    tag: UNCONFIRMED
+    source: brief
+  bess_calendar_life_yr:
+    low: 15
+    base: 20
+    high: 25
+    tag: UNCONFIRMED
+    source: brief
+  bess_degradation_usd_per_mwh:
+    low: 5
+    base: 10
+    high: 15
+    tag: UNCONFIRMED
+    source: brief
+    note: "Unrated."
+  bess_stress_capacity_loss_per_1000cyc:
+    low: 0.208
+    high: 0.487
+    base: 0.208
+    tag: UNCONFIRMED
+    source: brief
+    note: "Lab peak-shaving tests; stress case only."
+  bess_dod:
+    low: 0.80
+    base: 0.90
+    high: 1.00
+    tag: ASSUMED
+    reason: "No site figure. USER TO CONFIRM range."
+  bess_c_rate:
+    low: 0.25
+    base: 0.5
+    high: 1.0
+    unit: 1/h (MW per MWh)
+    tag: ASSUMED
+    reason: "4 h to 1 h systems. USER TO CONFIRM range."
+
+  # ---------------- LOAD SHAPE ----------------
+  utilisation_ramp:
+    value:
+      slow: [0.40, 0.60, 0.75]
+      base: [0.50, 0.75, 0.90]
+      fast: [0.70, 0.90, 0.95]
+    unit: share of nameplate IT, years 1-3
+    tag: ASSUMED
+    reason: "No published ramp. User-approved. Occupancy (e.g. '90% occupied') is not power draw."
+  ai_swing_reference:
+    value: {swing_mw_per_100mw: [10, 15], period_s: 2.5, ramp_example: "50 MW section 6->30 MW in ~0.25 s"}
+    tag: SOURCED
+    source: brief
+    note: "Reference for Part 4 only; the 1-minute synthetic profile itself is ASSUMED."
+
+  # ---------------- WEATHER ----------------
+  weather_station:
+    value: {name: "Stansted Airport", meteostat_id: "03683", wmo: "03683"}
+    tag: ASSUMED
+    reason: "Nearest long-record synoptic station to Harlow; representativeness for the campus is assumed, not tested."
