@@ -15,8 +15,8 @@ Tools: Python, PyPSA, Pyomo, HiGHS (GLPK as a fallback).
 | 4 | Cooling + PUE (piecewise, wet-bulb based) | ✅ done |
 | 5 | PyPSA Phase 2 + validation | ✅ done |
 | 6 | Scenarios: grid caps, N-1, curtailment, non-firm, cost of delay | ✅ done |
-| 7 | Pyomo cross-check + MILP generator constraints | next |
-| 8 | 1-minute AI swing test, Phases 3–4, tornado, which gaps matter | |
+| 7 | Pyomo cross-check + MILP generator constraints | ✅ done |
+| 8 | 1-minute AI swing test, Phases 3–4, tornado, which gaps matter | next |
 | 9 | One-page summary | |
 
 ## Quick start
@@ -32,6 +32,7 @@ python src/kao/run_module4.py       # cooling, PUE, site demand vs grid caps
 python src/kao/run_module5.py       # Phase 2 optimisation table + validation (~1 min)
 python src/kao/sweeps.py            # Pareto + max-IT sweeps (~8 min on 2 cores)
 python src/kao/run_module6.py --X 0.5 --N 4 --events 4 --hours 12 --delay 3   # every knob adjustable
+python src/kao/run_module7.py       # Pyomo cross-check + generator MILP (~1 min)
 ```
 
 ## Assumption register
@@ -130,7 +131,7 @@ The battery limits are feasibility edges, not economic optima; cost rises sharpl
 **What this says about the hypothesis:**
 - The hypothesis holds: at 43.5 MVA, about 34.7 MW of IT fits without storage, against the 34.4 MW you estimated.
 - Phase 2 at full nameplate is just over the line. With base cooling, a **~3 MWh battery** fixes it for about £63k/yr.
-- If cooling performs like the high case (Kao's SLA as an annual figure), the hot-week deficit becomes **multi-day**. The battery has to grow to 141 MWh, and the marginal MW of grid is worth about **£3.9m/yr**. Peak-shaving with the existing generators would be cheaper (£78.4m vs £81.0m/yr total) but needs a permit change.
+- If cooling performs like the high case (Kao's SLA as an annual figure), the hot-week deficit becomes **multi-day**. The battery has to grow to 141 MWh, and the marginal MW of grid is worth about **£3.9m/yr**. ~~Peak-shaving with the existing generators would be cheaper (£78.4m vs £81.0m/yr total) but needs a permit change.~~ **Corrected in Module 7:** the LP's energy proxy let the generators run 1,646 h. With true running hours (≤500 h, site-wide), generators alone cannot cover this case; battery + generators can (£78.56m/yr).
 - A simple rule-based battery sizing (largest single event) is fine when events are isolated but **under-sizes by 3.6×** when they run back to back. That is the case for optimisation.
 - The 43.5 MVA vs 29–30 MVA question still dominates everything else.
 
@@ -165,6 +166,36 @@ A circuit outage is exactly what standby generators are for. So **even if only 2
 - **Bridge** (non-firm 43.5 MVA now, generators cover the events): **£269k extra** over 3 years.
 - **Break-even: £2 per MWh of IT.** Bridging pays if one MWh of delivered IT service is worth more than £2 to the operator. This is our own model; no external revenue or NPV figures are used.
 - **Caveats:** this assumes UKPN would offer a non-firm 43.5 MVA connection and that the generators may run in N-1 events. The battery is re-sized each year in the bridge case. "Wait" scales the whole campus pro rata, a simplification.
+
+## Module 7 findings: Pyomo cross-check and generator MILP
+
+![MILP](docs/fig_milp.png)
+
+**Cross-check.** The same Phase 2 problem is written out by hand in Pyomo (balance, state of charge, cap, battery sizing, generators) and solved with HiGHS. Case: U = 1.0, high PUE, 43.5 MVA.
+
+| Run | PyPSA objective (£/yr) | Pyomo objective (£/yr) | Relative difference | Battery (MWh) PyPSA / Pyomo |
+|---|---|---|---|---|
+| A: battery only | 80,995,663 | 80,995,663 | 0.0 | 141.182 / 141.182 |
+| B: generators only (LP) | 78,381,345 | 78,381,345 | 0.0 | – |
+| C: battery + generators (LP) | 78,321,519 | 78,321,519 | 0.0 | 6.219 / 6.219 |
+
+**Mixed-integer generator model.** Integer sets of each installed type: 3 SDMO X2200C, 11 MTU DS2250, 11 DS4000.
+- Fuel: straight lines through the datasheets filed with the EA permit. DS2250: 23.5 l/h no-load + 247.5 l/MWh.
+- Minimum load: 30% per running set (Caterpillar guidance; high case 50%).
+- Start cost: £50 per start (ASSUMED, range £0–200).
+- Running hours: a true count, ≤ 500 h/yr site-wide.
+
+| Run | Battery (MWh) | Generator MWh | Generator hours | Extra vs no cap | Solve time |
+|---|---|---|---|---|---|
+| B LP: generators only | – | 1,562 | **1,646 ✗** | £0.52m | 1 s |
+| C LP: battery + generators | 6.2 | 907 | **605 ✗** | £0.46m | 8 s |
+| B′ MILP: generators only | – | 1,066 | 500 | **infeasible**: 496 MWh unserved | 24 s |
+| C′ MILP: battery + generators | **24.3** | 355 | 251 ✓ | **£0.70m** | 19 s |
+
+- **The LP energy proxy (≤ 500 h × MW) hides permit breaches.** It spreads output thinly over many hours. Once running hours are counted properly, generators alone cannot cover the high-PUE hot weeks.
+- **The right answer is a mix:** a 24 MWh battery handles the many small evening shoulders, and the generators handle the deepest few hundred hours. That costs £0.70m/yr extra, against £3.13m/yr for a battery alone (still a counterfactual needing a permit variation).
+- **Solve-time effect:** the MILP takes 2–3× the LP time (19–24 s vs 1–8 s) and closes to within the 0.5% gap. This is tractable for a full year at hourly resolution.
+- **Module 6 check:** the N-1 results there already count real generator hours (`gen_hours`), but they do not enforce minimum load. That has a small effect, because outage events need several MW.
 
 ## Data licence and attribution
 

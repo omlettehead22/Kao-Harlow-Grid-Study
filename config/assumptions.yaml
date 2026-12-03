@@ -222,6 +222,30 @@ items:
     unit: litre/h
     tag: SOURCED
     source: "same EA thermal schedule"
+  gen_fuel_curve_lph:
+    value:
+      SDMO_X2200C: {rated_mwe: 1.760, count: 3, pts: [[0.5, 227.0], [0.75, 336.0], [1.0, 458.0]]}
+      DS2250:      {rated_mwe: 1.808, count: 11, pts: [[0.5, 247.4], [0.75, 358.7], [1.0, 471.1]]}
+      DS4000:      {rated_mwe: 3.200, count: 11, pts: [[0.5, 429.0], [0.75, 598.0], [1.0, 818.0]]}
+    unit: "litre/h at [share of rated power, l/h]"
+    tag: SOURCED
+    source: "https://consult.environment-agency.gov.uk/psc/cmr-we4588ab-v017-9na-harlow-operations-limited/supporting_documents/Application%20%20Variation%20V002%20%20KLON01%20Genset%20Datasheet%20%20MTU%2016V4000G74F%20DS2250%2031032025.pdf ; https://consult.environment-agency.gov.uk/psc/cmr-we4588ab-v017-9na-harlow-operations-limited/supporting_documents/Application%20%20Variation%20V002%20%20KLON01%20Genset%20Datasheet%20%20SDMO%20X2200C%2016V4000G23E%2031032025.pdf ; https://consult.environment-agency.gov.uk/psc/sl1-4pf-iron-mountain-uk-data-centre-limited-a001/supporting_documents/Application%20%20Bespoke%20%2001%20%20Generator%20Datasheet%2030092024.pdf"
+    note: "DS2250 and SDMO: datasheets filed with Kao's own EA application. DS4000: datasheet from a different site's EA application (Iron Mountain); its 818 l/h at 100% matches Kao's thermal schedule, but the exact Kao unit sheet was not found -> treat DS4000 curve as UNCONFIRMED. Counts: 3 SDMO + 4 DS2250 (KLON01), 7 DS2250 (KLON02), 11 DS4000 (KLON03). Diesel basis; HVO penalty applied on top."
+  gen_min_load_frac:
+    low: 0.30
+    base: 0.30
+    high: 0.50
+    unit: minimum stable load per running set, share of rated
+    tag: UNCONFIRMED
+    source: https://www.cat.com/en_GB/by-industry/electric-power/Articles/White-papers/the-impact-of-generator-set-underloading.html
+    note: "Caterpillar white paper: <30% for extended periods harms diesel sets (wet stacking); standby sets designed for 50-85% load (high case). Manufacturer guidance, not an MTU figure."
+  gen_startup_cost_gbp:
+    low: 0
+    base: 50
+    high: 200
+    unit: GBP per start per set (start fuel + wear)
+    tag: ASSUMED
+    reason: "No published figure. Range for the MILP sensitivity; USER TO CONFIRM."
   gen_emergency_hours_cap:
     base: 500
     unit: h/yr

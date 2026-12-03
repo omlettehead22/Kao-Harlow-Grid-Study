@@ -161,3 +161,25 @@ def delay_figure(df, summary, out=DOCS / "fig_cost_of_delay.png"):
     a.legend(h1 + h2, l1 + l2, fontsize=7, frameon=False, loc="upper right")
     fig.text(0.01, 0.01, "Bridge = non-firm 43.5 MVA; standby generators cover N-1 events (4 x 12 h/yr, ASSUMED).", fontsize=7, color="grey")
     fig.tight_layout(rect=(0, 0.03, 1, 1)); fig.savefig(out, dpi=150); plt.close(fig); return out
+
+
+def milp_figure(df, no_cap_cost, out=DOCS / "fig_milp.png"):
+    fig, (a, b) = plt.subplots(1, 2, figsize=(11, 4))
+    labs = [r[2:].strip() for r in df["run"]]
+    kinds = ["MILP" if "MILP" in r else "LP" for r in df["run"]]
+    feas = df["unserved_MWh"].fillna(0) < 1e-3
+    extra = (df["objective"] - no_cap_cost) / 1e6
+    cols = ["#c0504d" if not f else ("#1f4e79" if k == "MILP" else "#9dc3e6") for f, k in zip(feas, kinds)]
+    y = np.arange(len(df))[::-1]
+    a.barh(y, np.where(feas, extra, 0), color=cols)
+    for yi, f, e, k, sec in zip(y, feas, extra, kinds, df["seconds"]):
+        a.text(0.05 if not f else e + 0.05, yi, ("INFEASIBLE (unserved load)" if not f else f"£{e:.2f}m") + f"  [{k}, {sec:.0f} s]",
+               va="center", fontsize=7)
+    a.set_yticks(y, [f"{r[:2].strip()}  {l}" for r, l in zip(df["run"], labs)], fontsize=8)
+    a.set(xlabel="Extra annual cost vs no grid cap, £m/yr", title="Phase 2, U=1.0, high PUE, 43.5 MVA", xlim=(0, 4.2))
+    gh = df["gen_hours"].fillna(0)
+    b.barh(y, gh, color=["#c0504d" if h > 500 else "#6aa84f" for h in gh])
+    b.axvline(500, color="black", ls="--", lw=1); b.text(505, y.max() + 0.3, "permit 500 h/yr (site-wide basis)", fontsize=7)
+    b.set_yticks(y, [r[:2].strip() for r in df["run"]]); b.set(xlabel="Generator running hours", title="LP energy proxy vs true running hours")
+    fig.text(0.01, 0.01, "Generators = counterfactual peak-shaving (needs permit variation). MILP: 30% min load, start cost, datasheet fuel lines, integer sets.", fontsize=7, color="grey")
+    fig.tight_layout(rect=(0, 0.03, 1, 1)); fig.savefig(out, dpi=150); plt.close(fig); return out
