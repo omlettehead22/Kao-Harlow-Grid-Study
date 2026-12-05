@@ -1,10 +1,10 @@
 """Reproduce the Module 4 numbers and figure: python src/kao/run_module4.py"""
-from kao.weather import clean, load_raw
+from kao.weather import load_clean
 from kao.load_it import it_profile
 from kao.cooling import CoolingModel, pue_summary
 from kao.plots import cooling_overview
 
-w = clean(load_raw()); it = it_profile(); st = it_profile(u_override=1.0)
+w = load_clean(); it = it_profile(); st = it_profile(u_override=1.0)
 w25 = w[w.index.year == 2025]
 M = {c: CoolingModel(w, case=c, calib_load=it["total"]) for c in ["low", "base", "high"]}
 S = {"base PUE, U=0.90": M["base"].site_power(it, w25), "base PUE, U=1.0": M["base"].site_power(st, w25),

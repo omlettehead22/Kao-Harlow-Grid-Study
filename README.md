@@ -30,7 +30,7 @@ python src/kao/weather.py           # clean weather + year summary -> data/proce
 python src/kao/load_it.py           # Phase 2 synthetic IT load summary
 python src/kao/run_module4.py       # cooling, PUE, site demand vs grid caps
 python src/kao/run_module5.py       # Phase 2 optimisation table + validation (~1 min)
-python src/kao/sweeps.py            # Pareto + max-IT sweeps (~8 min on 2 cores)
+python src/kao/sweeps.py            # Pareto (15 caps x 2 cases, ~3 min on 2 cores) + exact max-IT (<1 s)
 python src/kao/run_module6.py --X 0.5 --N 4 --events 4 --hours 12 --delay 3   # every knob adjustable
 python src/kao/run_module7.py       # Pyomo cross-check + generator MILP (~1 min)
 ```
@@ -118,15 +118,15 @@ At **30 MVA and N-1 (29 MVA)** every Phase 2 case is **infeasible**. No battery 
 ![Pareto](docs/fig_pareto.png)
 ![Dispatch](docs/fig_dispatch_week.png)
 
-**Maximum IT supportable (Phase 2 hall mix):**
+**Maximum IT supportable (Phase 2 hall mix)**, exact closed forms (see `sweeps.py`):
 
-| Grid cap | No storage, base / high PUE | + battery (feasibility limit) | + existing generators (counterfactual, ≤500 h/yr energy) |
+| Grid cap | No storage, base / high PUE | + battery (feasibility limit) | + existing generators (counterfactual, ≤500 running h/yr) |
 |---|---|---|---|
-| N-1 29 MVA | 23.2 / 21.7 MW | 25.3 / 24.1 MW | 28.6 / 27.2 MW |
-| 30 MVA | 23.9 / 22.5 MW | 26.2 / 24.9 MW | 29.4 / 28.1 MW |
-| 43.5 MVA | **34.7** / 32.6 MW | 38.0 / 36.3 MW | 41.3 / 39.3 MW |
+| N-1 29 MVA | 23.2 / 21.7 MW | 25.4 / 24.2 MW | 24.0 / 22.7 MW |
+| 30 MVA | 23.9 / 22.5 MW | 26.3 / 25.1 MW | 24.8 / 23.5 MW |
+| 43.5 MVA | **34.7** / 32.6 MW | 38.1 / 36.4 MW | 36.0 / 34.1 MW |
 
-The battery limits are feasibility edges, not economic optima; cost rises sharply as you approach them (see Pareto).
+The battery limits are feasibility edges (unlimited size), not economic optima; cost rises sharply towards them (see Pareto). *Corrected 5 Dec:* the generator column first used the LP energy proxy (≤ 500 h × MW). That allowed thin output over >500 h and overstated the limit at 43.5 MVA as 41.3 MW. It now counts running hours, consistent with the Module 7 MILP.
 
 **What this says about the hypothesis:**
 - The hypothesis holds: at 43.5 MVA, about 34.7 MW of IT fits without storage, against the 34.4 MW you estimated.
@@ -196,6 +196,15 @@ A circuit outage is exactly what standby generators are for. So **even if only 2
 - **The right answer is a mix:** a 24 MWh battery handles the many small evening shoulders, and the generators handle the deepest few hundred hours. That costs £0.70m/yr extra, against £3.13m/yr for a battery alone (still a counterfactual needing a permit variation).
 - **Solve-time effect:** the MILP takes 2–3× the LP time (19–24 s vs 1–8 s) and closes to within the 0.5% gap. This is tractable for a full year at hourly resolution.
 - **Module 6 check:** the N-1 results there already count real generator hours (`gen_hours`), but they do not enforce minimum load. That has a small effect, because outage events need several MW.
+
+## Performance notes (audit, 5 Dec)
+
+| Step | Before | After | How |
+|---|---|---|---|
+| Weather load + clean + wet-bulb (20 yr) | 7.3 s every script run | 0.05 s | Parquet cache keyed on raw-file names, sizes and mtimes; test checks cache = fresh pipeline |
+| Max IT with battery / generators | 4–5 LP solves × ~8 s per point (bisection) | < 1 ms per point | Exact closed forms; tests pin them to the LP and MILP they replace |
+| One hourly-year LP (43,800 rows) | 7–11 s | unchanged | HiGHS accounts for ~6 s. Simplex, IPM, IPM without crossover, PDLP and direct vs LP-file transfer were all benchmarked; none is consistently faster. This is near the floor for the formulation |
+| Pyomo build (LP / MILP) | 0.5 s / 1.6 s | unchanged | Not a bottleneck |
 
 ## Data licence and attribution
 

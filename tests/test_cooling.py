@@ -1,6 +1,6 @@
 import numpy as np, pandas as pd, pytest
 from kao.register import Register
-from kao.weather import clean, load_raw
+from kao.weather import load_clean
 from kao.load_it import it_profile
 from kao.cooling import CoolingModel, twb_limit, iec_shape, pue_summary, _align
 
@@ -8,7 +8,7 @@ REG = Register()
 
 @pytest.fixture(scope="module")
 def env():
-    w = clean(load_raw()); it = it_profile(reg=REG)
+    w = load_clean(); it = it_profile(reg=REG)
     return w, it, w[w.index.year == 2025]
 
 def test_twb_limit_formula():

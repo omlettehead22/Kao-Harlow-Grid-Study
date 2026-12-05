@@ -40,7 +40,7 @@ def test_clean_flags_and_fills_gaps():
 
 @pytest.fixture(scope="module")
 def real():
-    w = clean(load_raw()); return w, year_summary(w)
+    w = clean(load_raw()); return w, year_summary(w)       # full pipeline from the raw files
 
 def test_real_data_complete(real):
     w, s = real
@@ -53,3 +53,7 @@ def test_design_year_rule(real):
     assert pick_design_year(s) == 2020
     assert s.loc[2022, "tdb_max"] == s["tdb_max"].max()   # hottest dry-bulb year ...
     assert pick_design_year(s) != 2022                     # ... is not the worst wet-bulb year
+
+def test_cache_equals_fresh_pipeline(real):
+    from kao.weather import load_clean
+    pd.testing.assert_frame_equal(load_clean(), real[0], check_freq=False)

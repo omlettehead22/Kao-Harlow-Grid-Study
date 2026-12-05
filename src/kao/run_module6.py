@@ -2,14 +2,14 @@
 Usage:  python src/kao/run_module6.py [--X 0.5 --N 4 --cap 43.5 --events 4 --hours 12 --delay 3]"""
 import argparse, warnings; warnings.filterwarnings("ignore")
 import pandas as pd
-from kao.weather import clean, load_raw
+from kao.weather import load_clean
 from kao.load_it import it_profile
 from kao.cooling import CoolingModel
 from kao.register import Register
 from kao import scenarios as sc
 
 REG = Register()
-W = clean(load_raw()); W25 = W[W.index.year == 2025]
+W = load_clean(); W25 = W[W.index.year == 2025]
 _IT90 = it_profile()
 COOL = CoolingModel(W, case="base", calib_load=_IT90["total"])
 

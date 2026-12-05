@@ -151,8 +151,25 @@ def pick_design_year(summary: pd.DataFrame, min_observed_pct: float = 95.0) -> i
     return int(ok.sort_values(["twb_0p4pct", "twb_h_over_20"], ascending=False).index[0])
 
 
+def load_clean(raw_dir: Path = RAW, cache_dir: Path = PROC) -> pd.DataFrame:
+    """Cleaned hourly weather, cached as Parquet. The cache is keyed on the raw files'
+    names, sizes and modification times, so changing any raw file rebuilds it."""
+    files = sorted(glob.glob(str(raw_dir / "03683-*.csv.gz")))
+    import hashlib
+    key = hashlib.sha1(repr([(Path(f).name, Path(f).stat().st_size, int(Path(f).stat().st_mtime)) for f in files]).encode()).hexdigest()[:12]
+    cache = cache_dir / f"stansted_clean_{key}.parquet"
+    if cache.exists():
+        return pd.read_parquet(cache)
+    w = clean(load_raw(raw_dir))
+    cache_dir.mkdir(parents=True, exist_ok=True)
+    for old in cache_dir.glob("stansted_clean_*.parquet"):
+        old.unlink()
+    w.to_parquet(cache)
+    return w
+
+
 def build(write: bool = True):
-    w = clean(load_raw())
+    w = load_clean()
     summ = year_summary(w)
     design = pick_design_year(summ)
     if write:

@@ -1,7 +1,7 @@
 """Module 5: Phase 2 optimisation table, validation, rule-based baseline.  python src/kao/run_module5.py"""
 import warnings; warnings.filterwarnings("ignore")
 import pandas as pd
-from kao.weather import clean, load_raw
+from kao.weather import load_clean
 from kao.load_it import it_profile
 from kao.cooling import CoolingModel
 from kao.network import Case, solve, check, rule_based, rule_based_cost
@@ -12,7 +12,7 @@ PF = REG.get("power_factor")
 
 
 def phase2_loads(year=2025):
-    w = clean(load_raw()); wy = w[w.index.year == year]
+    w = load_clean(); wy = w[w.index.year == year]
     it90, it100 = it_profile(), it_profile(u_override=1.0)
     m = {c: CoolingModel(w, case=c, calib_load=it90["total"]) for c in ("base", "high")}
     return {"U=0.90, base PUE": m["base"].site_power(it90, wy)[("campus", "total")],
