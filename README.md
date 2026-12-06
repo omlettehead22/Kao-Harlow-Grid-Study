@@ -254,7 +254,38 @@ The peak hour is rebuilt at **0.25 s steps**. Training IT swings as a 2.5 s squa
   3. what Nebius's 22 MW actually is
   4. KLON-04's real size
 - **Gaps that barely matter** for these headlines: battery data quality, AI load-shape details, tariff, discount rate, generator fuel/capex.
-- **Carbon intensity** has no effect on cost here. A carbon-weighted dispatch only differs from cost dispatch with an **hourly** carbon-intensity series; this is flagged for follow-up.
+- **Carbon intensity** has no effect on cost here; see 8d for the hourly carbon analysis.
+
+### 8d: Hourly grid carbon and the carbon-weighted variant
+
+**Data:** NESO *Historic generation mix and carbon intensity* (half-hourly `CARBON_INTENSITY`, 2009 to date, NESO Open Data Licence). Averaged to UTC hours for 2025; provenance and checksums are in `data/raw/carbon/SOURCE.md`. The **2025 mean is 126.9 g/kWh**, matching the brief's 126–127.
+
+| Phase 2 | Grid energy | CO₂, flat 126.9 g/kWh | CO₂, hourly NESO | Load-weighted CI |
+|---|---|---|---|---|
+| U = 0.90 | 300.7 GWh | 38,162 t | 38,205 t | 127.0 g/kWh |
+| U = 1.0 | 334.1 GWh | 42,402 t | 42,450 t | 127.0 g/kWh |
+
+**Carbon-weighted dispatch** (shadow carbon price added to imports; Phase 2, U = 1.0, 43.5 MVA):
+
+| Carbon price (£/t, ASSUMED) | Battery (MWh) | CO₂ saved (t/yr) | Extra money cost | Abatement cost |
+|---|---|---|---|---|
+| 0–100 | 2.84 | 0–2.5 | ~£0 | – |
+| 200 | 2.84 | 15.5 | £2.2k | £139/t |
+| 400 | 2.84 | 39.1 | £9.1k | £233/t |
+
+- A near-flat data-centre load sees the average grid: hourly accounting moves annual CO₂ by **0.1%**.
+- **Carbon arbitrage is not a reason to build a battery here.** Even at £400/t the optimiser adds no storage beyond what the grid cap needs. The existing battery saves < 0.1% of emissions, because round-trip losses eat most of the within-day CI spread.
+- **The carbon levers are energy, not timing:** PUE (cooling) and the grid's own intensity. 2024 averaged 124.0 g/kWh; 2026 so far 147.0; the Electricity Maps basis gives 176 (+39%).
+
+### Public grid data on the upstream substation (dated)
+
+UKPN's Regional Development Plan **RDP13 v2.0 (March 2014)** for the Elstree & Rye House GSP describes **Harlow West Grid** (the substation feeding the campus's 33 kV circuits):
+- two **90 MVA 132/33 kV** transformers, so firm (N-1) is about **90 MVA**
+- already "reaching the limit of firm capacity"
+- data-centre connection enquiries of **5–100 MVA** on the west side of Harlow
+- a third grid transformer is "outside the scope" of that plan
+
+If that still holds, **Phase 3 (~79 MVA) would use almost the whole substation's firm capacity**. It would need reinforcement upstream of the campus connection (a third 132/33 kV transformer or a direct 132 kV supply), not just a bigger campus connection. **This is a 2014 document.** Current firm capacity and peak loads are in the LTDS tables (Tables 2a/3a), which need a free UKPN Open Data Portal login.
 
 ## Performance notes (audit, 5 Dec)
 

@@ -48,6 +48,8 @@ class Case:
     gen_peak_shave: bool = False      # counterfactual: needs permit variation
     gen_emergency: bool = False       # existing sets may run ONLY in hours where grid_pu < 1 (events)
     grid_pu: np.ndarray | None = None # hourly grid availability as share of cap (curtailment, non-firm)
+    carbon_price: float = 0.0         # GBP/tCO2 added to grid imports (carbon-weighted variant)
+    ci_g_per_kwh: np.ndarray | None = None   # hourly grid carbon intensity; required if carbon_price > 0
     c_rate: str = "high"              # fastest allowed C-rate (register bess_c_rate). Capex is per kWh
                                       # only (no per-kW data), so the fastest battery is never worse;
                                       # the power actually used is reported as bess_mw_used.
@@ -71,7 +73,12 @@ def build(site_mw: pd.Series, c: Case, reg: Register | None = None) -> pypsa.Net
     cap_mw = np.inf if c.cap_mva is None else c.cap_mva * pf
     tariff = _r(reg, "tariff_xl_p_per_kwh", "base", o) * 10.0      # p/kWh -> GBP/MWh
     gp = np.ones(len(site_mw)) if c.grid_pu is None else np.asarray(c.grid_pu, float)
-    n.add("Generator", "grid", bus="site", p_nom=min(cap_mw, 10 * site_mw.max() + 1), marginal_cost=tariff,
+    mc_grid = tariff
+    if c.carbon_price:
+        if c.ci_g_per_kwh is None or len(c.ci_g_per_kwh) != len(site_mw):
+            raise ValueError("carbon_price needs an hourly ci_g_per_kwh series of the same length")
+        mc_grid = tariff + c.carbon_price * np.asarray(c.ci_g_per_kwh, float) / 1000.0   # g/kWh = kg/MWh -> t/MWh
+    n.add("Generator", "grid", bus="site", p_nom=min(cap_mw, 10 * site_mw.max() + 1), marginal_cost=mc_grid,
           p_max_pu=gp)
     n.add("Generator", "unserved", bus="site", p_nom=site_mw.max() * 2, marginal_cost=UNSERVED_PENALTY)
 

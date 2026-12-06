@@ -200,6 +200,11 @@ items:
     tag: UNCONFIRMED
     source: brief
     note: "30 MVA transformer figure from an earlier report."
+  harlow_west_grid:
+    value: {transformers: "2 x 90 MVA 132/33 kV", firm_n1_mva: 90, note_2014: "reaching the limit of firm capacity"}
+    tag: UNCONFIRMED
+    source: "https://library.ukpowernetworks.co.uk/Library/GetPdf?pdfUrl=Asset_Management_Documents%2FRegional_Development_Plans%2FEPN%2FEPN_RDP_Elstree_Rye_House_GSP.pdf"
+    note: "UKPN Regional Development Plan RDP13 v2.0 (March 2014) - dated. Upstream grid substation feeding the campus 33 kV circuits. Firm N-1 = one 90 MVA transformer (our reading; Appendix E FC 90.0 MVA). Current LTDS tables need a UKPN portal login."
   grid_n1_firm_mva:
     low: 29.0
     base: 29.0
@@ -326,6 +331,18 @@ items:
     tag: SOURCED
     source: brief
     note: "Base ~126-127 (midpoint 126.5); sensitivities 147 (DESNZ generation basis) and 176 (Electricity Maps)."
+  carbon_hourly_2025:
+    value: data/raw/carbon/neso_ci_2025_hourly.csv
+    tag: SOURCED
+    source: https://www.neso.energy/data-portal/historic-generation-mix
+    note: "NESO half-hourly CARBON_INTENSITY, averaged per UTC hour for 2025. 2025 half-hourly mean 126.9 g/kWh matches the brief's 126-127. Provenance and checksums in data/raw/carbon/SOURCE.md."
+  carbon_price_gbp_per_t:
+    low: 0
+    base: 0
+    high: 400
+    unit: GBP per tCO2 added to grid imports in the carbon-weighted variant
+    tag: ASSUMED
+    reason: "No carbon price in the brief. The carbon-weighted variant sweeps an illustrative shadow price 0-400 GBP/t to trace the abatement-cost curve; base 0 = pure cost case."
   discount_social:
     base: 0.03
     unit: real, yrs 1-30
