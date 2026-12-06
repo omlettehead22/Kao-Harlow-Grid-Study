@@ -31,7 +31,13 @@ import pandas as pd
 
 from kao.register import Register
 
-COOLING_TYPE = {"KLON01": "iec", "KLON02": "iec", "KLON03": "hybrid"}
+COOLING_TYPE = {"KLON01": "iec", "KLON02": "iec", "KLON03": "hybrid", "KLON04": "hybrid", "PLOTF": "hybrid"}
+ALIASES = {"air": "iec"}
+
+
+def cooling_types(klon04: str = "hybrid", plotf: str = "hybrid") -> dict:
+    t = dict(COOLING_TYPE); t["KLON04"] = ALIASES.get(klon04, klon04); t["PLOTF"] = ALIASES.get(plotf, plotf)
+    return t
 
 
 def twb_limit(ts: float, dt: float, eps: float) -> float:
@@ -68,6 +74,7 @@ class CoolingModel:
         ramp = reg.get("dlc_ramp_tdb_c")
         self.t_lo, self.t_hi, self.r_dlc = ramp["lo"], ramp["hi"], g("dlc_peak_to_min_ratio")
         self.f_liq = g("dlc_liquid_fraction")
+        self.f_mostly = g("mostly_liquid_fraction")
         if not self.twb_on < self.twb_lim:
             raise ValueError("wet-mode onset must be below the wet-bulb limit")
 
@@ -88,6 +95,7 @@ class CoolingModel:
         c_dlc = self.k_dlc * dlc_shape(weather["temp"], self.t_lo, self.t_hi, self.r_dlc)
         return pd.DataFrame({"iec": c_iec,
                              "hybrid": self.f_liq * c_dlc + (1 - self.f_liq) * c_iec,
+                             "mostly_liquid": self.f_mostly * c_dlc + (1 - self.f_mostly) * c_iec,
                              "liquid_only": c_dlc}, index=weather.index)
 
     def site_power(self, it: pd.DataFrame, weather: pd.DataFrame, types=COOLING_TYPE) -> pd.DataFrame:

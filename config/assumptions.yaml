@@ -37,11 +37,13 @@ items:
     source: https://kaodata.com/discover/news/nebius-chooses-kao-datas-harlow-campus-for-major-ai-infrastructure-deployment/
     note: "10-year agreement, June 2026. Not stated whether IT or facility MW, nor which building."
   it_klon04_mw:
+    low: 30.0
     base: 36.0
+    high: 47.8
     unit: MW IT
-    tag: SOURCED
+    tag: UNCONFIRMED
     source: brief
-    note: "Planned. EA permit variation (Mar 2025) says KLON-04 designs still unknown."
+    note: "Base 36 MW SOURCED (planned). Range for the tornado: high = 83 - 35.2 = 47.8 MW if the older 83 MW campus figure (Kao deck / datacentermap) is right (our arithmetic); low = 30 MW ASSUMED (a smaller first fit-out). EA permit variation (Mar 2025) says KLON-04 designs still unknown."
   campus_it_full_build_mw:
     base: 71.0
     unit: MW IT
@@ -162,6 +164,17 @@ items:
     tag: UNCONFIRMED
     source: https://arxiv.org/pdf/2611.23903
     note: "Zhang, Masanet & Wang: advanced CPUE 1.01-1.02 (low); median full-system PUE 1.075 for dry coolers minus their 1.02 for UPS/distribution/lighting = 0.055 (base, our arithmetic). High ASSUMED (global max 1.191 is a hot-climate case)."
+  klon04_cooling:
+    value: {base: hybrid, options: [air, hybrid, mostly_liquid]}
+    tag: ASSUMED
+    reason: "KLON-04 cooling not published. Brief: compare air / hybrid / mostly liquid. Air = the IEC curve of halls 1-2; hybrid = hall 3's mix; mostly liquid = liquid fraction below. Plot F ASSUMED hybrid."
+  mostly_liquid_fraction:
+    low: 0.85
+    base: 0.90
+    high: 0.95
+    unit: share of IT heat to liquid in a 'mostly liquid' hall
+    tag: ASSUMED
+    reason: "Above the ~75% direct-to-chip figure (Vertiv/NVIDIA) implies extra liquid capture (e.g. rear-door or immersion). No source for the exact share."
   dlc_peak_to_min_ratio:
     low: 1.2
     base: 1.5
@@ -433,17 +446,23 @@ items:
         KLON01: {enterprise: 0.5, training: 0.3, inference: 0.2}
         KLON02: {enterprise: 0.5, training: 0.3, inference: 0.2}
         KLON03: {enterprise: 0.0, training: 0.6, inference: 0.4}
+        KLON04: {enterprise: 0.0, training: 0.6, inference: 0.4}
+        PLOTF: {enterprise: 0.0, training: 0.6, inference: 0.4}
       training_heavy:
         KLON01: {enterprise: 0.3, training: 0.6, inference: 0.1}
         KLON02: {enterprise: 0.3, training: 0.6, inference: 0.1}
         KLON03: {enterprise: 0.0, training: 0.9, inference: 0.1}
+        KLON04: {enterprise: 0.0, training: 0.9, inference: 0.1}
+        PLOTF: {enterprise: 0.0, training: 0.9, inference: 0.1}
       inference_heavy:
         KLON01: {enterprise: 0.4, training: 0.1, inference: 0.5}
         KLON02: {enterprise: 0.4, training: 0.1, inference: 0.5}
         KLON03: {enterprise: 0.0, training: 0.2, inference: 0.8}
+        KLON04: {enterprise: 0.0, training: 0.2, inference: 0.8}
+        PLOTF: {enterprise: 0.0, training: 0.2, inference: 0.8}
     unit: share of hall IT power by workload type
     tag: ASSUMED
-    reason: "No published hall-level split. Kao describes historic workloads as 'advanced cloud and enterprise' (Data Centre Magazine, Aug 2026); Nebius says part of its Harlow capacity serves inference (Token Factory). Shares are scenarios, not facts."
+    reason: "No published hall-level split. Kao describes historic workloads as 'advanced cloud and enterprise' (Data Centre Magazine, Aug 2026); Nebius says part of its Harlow capacity serves inference (Token Factory). Shares are scenarios, not facts. KLON-04 and Plot F are ASSUMED to follow KLON-03 (AI-focused new build)."
   training_mean_run_h:
     low: 24
     base: 72
@@ -541,6 +560,28 @@ items:
     value: UNCONFIRMED
     tag: UNCONFIRMED
     reason: "Permit allows emergency/standby use (<=500 h/yr). Whether a DNO-instructed curtailment counts as 'emergency' is not stated; a circuit OUTAGE plausibly does. Both cases reported."
+
+  # ---------------- SUB-HOURLY AI STRESS TEST (Module 8a) ----------------
+  ai_swing_frac_of_training:
+    low: 0.10
+    base: 0.125
+    high: 0.15
+    unit: peak-to-trough swing as share of AI-training IT power
+    tag: ASSUMED
+    source: brief
+    reason: "Brief reference: 10-15 MW swings on a 100 MW AI training site. We apply that fraction to the TRAINING share of IT (the synchronised cluster), not to the whole site; the site-level equivalent is reported alongside. Swept 0-40%."
+  ai_swing_period_s:
+    low: 2.0
+    base: 2.5
+    high: 5.0
+    unit: s per full swing cycle (square wave, 50% duty, symmetric about the hourly mean)
+    tag: ASSUMED
+    source: brief
+    reason: "2.5 s from the brief reference. Waveform shape and symmetry are ASSUMED; all halls' training swings in phase (worst case)."
+  grid_cap_metering:
+    value: instantaneous
+    tag: ASSUMED
+    reason: "Whether the 43.5 MVA cap is enforced instantaneously or as a 30-min average (as for Agreed Supply Capacity billing) is not public. Instantaneous is the conservative choice; with 30-min metering the swings average out."
 
   # ---------------- WEATHER ----------------
   weather_station:

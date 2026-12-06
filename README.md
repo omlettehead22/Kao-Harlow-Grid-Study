@@ -16,8 +16,8 @@ Tools: Python, PyPSA, Pyomo, HiGHS (GLPK as a fallback).
 | 5 | PyPSA Phase 2 + validation | ✅ done |
 | 6 | Scenarios: grid caps, N-1, curtailment, non-firm, cost of delay | ✅ done |
 | 7 | Pyomo cross-check + MILP generator constraints | ✅ done |
-| 8 | 1-minute AI swing test, Phases 3–4, tornado, which gaps matter | next |
-| 9 | One-page summary | |
+| 8 | Sub-second AI swing test, Phases 3–4, tornado, which gaps matter | ✅ done |
+| 9 | One-page summary | next |
 
 ## Quick start
 
@@ -33,6 +33,8 @@ python src/kao/run_module5.py       # Phase 2 optimisation table + validation (~
 python src/kao/sweeps.py            # Pareto (15 caps x 2 cases, ~3 min on 2 cores) + exact max-IT (<1 s)
 python src/kao/run_module6.py --X 0.5 --N 4 --events 4 --hours 12 --delay 3   # every knob adjustable
 python src/kao/run_module7.py       # Pyomo cross-check + generator MILP (~1 min)
+python src/kao/run_module8a.py      # sub-second AI swing stress test (~20 s)
+python src/kao/run_module8c.py      # tornado + which-gaps-matter (~7 min on 2 cores)
 ```
 
 ## Assumption register
@@ -197,6 +199,63 @@ A circuit outage is exactly what standby generators are for. So **even if only 2
 - **Solve-time effect:** the MILP takes 2–3× the LP time (19–24 s vs 1–8 s) and closes to within the 0.5% gap. This is tractable for a full year at hourly resolution.
 - **Module 6 check:** the N-1 results there already count real generator hours (`gen_hours`), but they do not enforce minimum load. That has a small effect, because outage events need several MW.
 
+## Module 8 findings
+
+### 8a: Sub-second AI swing stress test
+
+![AI swing](docs/fig_ai_swing.png)
+
+The peak hour is rebuilt at **0.25 s steps**. Training IT swings as a 2.5 s square wave, and one training restart is added (drop to idle for 60 s, then a step back up). Cooling stays hourly because of thermal inertia. A 1 s step would alias the 2.5 s wave (3 highs : 2 lows); a test now catches that.
+
+- Training is ~40% of Phase 2 IT in the base mix, so the brief's **10–15% site-level swing** means 25–38% of training power.
+- **At U = 0.90:** even a 16% site-level swing peaks at 40.7 MW, under the 41.3 MW cap.
+- **At U = 1.0 (nameplate):** the battery needs **2.6–3.7 MW** for 10–15% swings, against 0.56 MW from the hourly model (5–6×). The hourly-sized 2.84 MWh battery at 1C covers swings up to about 11% site-level; at 0.5C, only about 4%.
+- **It's a power requirement, not an energy one:** about 1 kWh above the cap per half-cycle. A training restart is the largest single step the connection sees, about **13 MW in one step**.
+- **Assumptions:** the cap is enforced instantaneously (if the DNO meters on 30-min averages, the swings disappear), and all halls swing in phase. Both are ASSUMED and conservative.
+
+### 8b: Phase 3 (KLON-04) and Plot F
+
+![Phase 3 and Plot F](docs/fig_phase34.png)
+
+- **Phase 3** (71.2 MW IT, U = 0.90, KLON-04 hybrid, base cooling) needs **79.1 MVA without storage**, 1.8× the dated 43.5 MVA. A battery lowers the minimum to 72.5 MVA; the existing generators (≤ 500 h) to 76.4 MVA.
+- **KLON-04 cooling choice** moves the requirement by ~2.9 MVA: 81.5 (air) / 79.1 (hybrid) / 78.6 (mostly liquid). The cooling performance case moves it by ±5–6 MVA. Cooling *performance* matters more than cooling *type*.
+- **Plot F:** each 5 MW of added IT needs about **5.5 MVA** more. On-site options stop being enough at these points:
+
+| Grid cap (hypothetical upgrade) | Plot F IT that fits: no storage / + battery / + generators (≤ 500 h) |
+|---|---|
+| 80 MVA | +0.5 / +7 / +3 MW |
+| 90 MVA | +10 / +17 / +12.5 MW |
+| 100 MVA | +19 / +27 / +22 MW |
+| 120 MVA | +37 / +47 / +41 MW |
+| 150 MVA | +64.5 / +76.5 / +69 MW |
+
+- At a fixed 80 MVA, the battery grows from 40 MWh (+5 MW) to 188 MWh (+6 MW) to 1.4 GWh (+7 MW). **Storage buys about 7–10 MW of headroom at any cap; beyond that it's a grid question.** The full 79 MW of Plot F potential needs about **165 MVA** without storage.
+
+### 8c: Tornado and which gaps matter
+
+![Tornado](docs/fig_tornado.png)
+
+| Rank | Known gap | Biggest effect: H1 Phase 2 extra cost at 43.5 MVA (base £63k/yr) | H2 Max IT at 43.5 MVA (base 34.7 MW) | H3 Phase 3 MVA (base 79.1) |
+|---|---|---|---|---|
+| 1 | **Grid supply (MVA, N-1, pf)** | **infeasible** at 29 MVA; pf 0.92 → £396k | ±1.1 MW (pf) | ±2.5 MVA (pf) |
+| 1 | **Cooling performance** | £0–421k (IEC level) | **33.6–37.2 MW** | 75.4–80.9 |
+| 1 | **Hall loads (KLON-03 22 MW, utilisation)** | **infeasible** at 22 MW | +0.1 MW | +4.8 MVA |
+| 1 | **KLON-04 size** (30 / 47.8 MW) | – | – | **72.5–92.0 MVA** |
+| 4 | Battery data (unrated) | £23–122k (capex) | – | – |
+| 4 | AI load shape (synthetic) | £48–87k (workload mix) | ±0.04 MW | ±0.1 MVA |
+| 5 | Discount, DoD, C-rate | £63–117k (12% private) | – | – |
+| 7 | Market prices | ~0 | – | – |
+| – | Generator data, carbon intensity | no effect on these headlines | – | – |
+
+- **The hypothesis survives all ranges.** No storage, the max IT at 43.5 MVA is **33.6–37.2 MW** against the claimed 34.4 MW. The whole spread comes from cooling level, power factor and electrical losses.
+- **The four gaps worth chasing:**
+  1. real firm MVA and power factor
+  2. measured cooling performance (PUE at peak)
+  3. what Nebius's 22 MW actually is
+  4. KLON-04's real size
+- **Gaps that barely matter** for these headlines: battery data quality, AI load-shape details, tariff, discount rate, generator fuel/capex.
+- **Carbon intensity** has no effect on cost here. A carbon-weighted dispatch only differs from cost dispatch with an **hourly** carbon-intensity series; this is flagged for follow-up.
+
 ## Performance notes (audit, 5 Dec)
 
 | Step | Before | After | How |
@@ -205,6 +264,7 @@ A circuit outage is exactly what standby generators are for. So **even if only 2
 | Max IT with battery / generators | 4–5 LP solves × ~8 s per point (bisection) | < 1 ms per point | Exact closed forms; tests pin them to the LP and MILP they replace |
 | One hourly-year LP (43,800 rows) | 7–11 s | unchanged | HiGHS accounts for ~6 s. Simplex, IPM, IPM without crossover, PDLP and direct vs LP-file transfer were all benchmarked; none is consistently faster. This is near the floor for the formulation |
 | Pyomo build (LP / MILP) | 0.5 s / 1.6 s | unchanged | Not a bottleneck |
+| Parallel sweeps | **deadlocked** after the Parquet cache was added (forked workers inherit pyarrow thread state) | runs | Process pools now use the `spawn` start method; entry scripts have `if __name__ == "__main__"` guards |
 
 ## Data licence and attribution
 

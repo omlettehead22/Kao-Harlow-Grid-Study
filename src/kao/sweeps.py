@@ -18,6 +18,7 @@ forms agree within that bisection's tolerance (tests/test_sweeps.py) and take < 
 from __future__ import annotations
 import warnings; warnings.filterwarnings("ignore")
 from concurrent.futures import ProcessPoolExecutor
+import multiprocessing as mp
 import numpy as np
 import pandas as pd
 
@@ -39,7 +40,7 @@ def _cost(args):
 
 def pareto(loads: dict, caps, workers=2) -> pd.DataFrame:
     jobs = [(L, c, lab) for lab, L in loads.items() for c in caps]
-    with ProcessPoolExecutor(workers) as ex:
+    with ProcessPoolExecutor(workers, mp_context=mp.get_context("spawn")) as ex:
         return pd.DataFrame(list(ex.map(_cost, jobs)))
 
 
@@ -97,7 +98,7 @@ def _max_u(args):
 
 def max_it(loads_u1: dict, caps, options=("none", "bess", "gens"), tol=0.005, workers=2) -> pd.DataFrame:
     jobs = [(L, c, lab, o, tol) for lab, L in loads_u1.items() for c in caps for o in options]
-    with ProcessPoolExecutor(workers) as ex:
+    with ProcessPoolExecutor(workers, mp_context=mp.get_context("spawn")) as ex:
         return pd.DataFrame(list(ex.map(_max_u, jobs)))
 
 

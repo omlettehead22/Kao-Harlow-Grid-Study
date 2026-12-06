@@ -32,7 +32,10 @@ import pandas as pd
 
 from kao.register import Register
 
-HALLS = {"KLON01": "it_klon01_mw", "KLON02": "it_klon02_mw", "KLON03": "it_klon03_mw"}
+HALLS = {"KLON01": "it_klon01_mw", "KLON02": "it_klon02_mw", "KLON03": "it_klon03_mw",
+         "KLON04": "it_klon04_mw", "PLOTF": None}        # Plot F nameplate is a sweep input (plotf_mw)
+PHASES = {1: ("KLON01", "KLON02"), 2: ("KLON01", "KLON02", "KLON03"),
+          3: ("KLON01", "KLON02", "KLON03", "KLON04"), 4: ("KLON01", "KLON02", "KLON03", "KLON04", "PLOTF")}
 
 
 def hourly_index(year: int = 2025) -> pd.DatetimeIndex:
@@ -79,7 +82,8 @@ def hall_shape(idx, mix: dict, reg: Register, case: str, rng) -> np.ndarray:
 def it_profile(halls=("KLON01", "KLON02", "KLON03"), year: int = 2025, ramp: str = "base",
                ramp_year: int = 3, mix_scenario: str = "base", case: str = "base",
                klon03_case: str = "base", u_override: float | dict | None = None,
-               seed: int = 42, reg: Register | None = None) -> pd.DataFrame:
+               seed: int = 42, reg: Register | None = None, plotf_mw: float = 0.0,
+               klon04_case: str = "base") -> pd.DataFrame:
     """Hourly IT power [MW] per hall, columns = hall names, plus 'total'.
     u_override may be a dict {hall: u} (e.g. mature KLON-01/02, ramping KLON-03).
 
@@ -101,7 +105,10 @@ def it_profile(halls=("KLON01", "KLON02", "KLON03"), year: int = 2025, ramp: str
         mix = mixes[h]
         if abs(sum(mix.values()) - 1) > 1e-9:
             raise ValueError(f"{h} workload mix must sum to 1")
-        name_mw = reg.get(HALLS[h], klon03_case if h == "KLON03" else "base")
+        if h == "PLOTF":
+            name_mw = plotf_mw
+        else:
+            name_mw = reg.get(HALLS[h], {"KLON03": klon03_case, "KLON04": klon04_case}.get(h, "base"))
         out[h] = u * name_mw * hall_shape(idx, mix, reg, case, rng)
     df = pd.DataFrame(out, index=idx)
     df["total"] = df.sum(axis=1)

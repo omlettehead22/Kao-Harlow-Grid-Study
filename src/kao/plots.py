@@ -183,3 +183,78 @@ def milp_figure(df, no_cap_cost, out=DOCS / "fig_milp.png"):
     b.set_yticks(y, [r[:2].strip() for r in df["run"]]); b.set(xlabel="Generator running hours", title="LP energy proxy vs true running hours")
     fig.text(0.01, 0.01, "Generators = counterfactual peak-shaving (needs permit variation). MILP: 30% min load, start cost, datasheet fuel lines, integer sets.", fontsize=7, color="grey")
     fig.tight_layout(rect=(0, 0.03, 1, 1)); fig.savefig(out, dpi=150); plt.close(fig); return out
+
+
+def swing_figure(trace, cap_mw, table, hourly_mwh, c_rates=(1.0, 0.5), out=DOCS / "fig_ai_swing.png"):
+    fig, (a, b) = plt.subplots(1, 2, figsize=(11, 4))
+    x = trace.index.to_numpy(); sl = (x >= 1770) & (x < 1900)
+    a.step(x[sl], trace.to_numpy()[sl], where="post", color="black", lw=0.8, label="Site power, 0.25 s steps")
+    a.axhline(cap_mw, color="#c0504d", ls="--", lw=1, label=f"Grid cap {cap_mw:.1f} MW")
+    a.fill_between(x[sl], cap_mw, trace.to_numpy()[sl], where=trace.to_numpy()[sl] > cap_mw, color="#e69138", label="Battery must discharge")
+    a.set(xlabel="Seconds into peak hour", ylabel="MW", title="Peak hour at 0.25 s: 12% site-level swing + training restart")
+    a.legend(fontsize=7, frameon=False, loc="lower left")
+    b.plot(table["site_level_swing_pct"], table["bess_MW_needed"], "o-", color="#1f4e79", label="Battery MW needed (sub-second)")
+    b.axhline(table["hourly_model_bess_MW"].iloc[0], color="grey", ls=":", label="Hourly model's peak discharge")
+    for c, ls in zip(c_rates, ["--", "-."]):
+        b.axhline(hourly_mwh * c, color="#e69138", ls=ls, label=f"Hourly-sized {hourly_mwh:.2f} MWh battery at {c:g}C")
+    b.axvspan(10, 15, color="#c0504d", alpha=.08); b.text(12.5, b.get_ylim()[1] * .95, "published\n10–15%", ha="center", va="top", fontsize=7)
+    b.set(xlabel="Swing, % of site load (peak to trough)", ylabel="MW", title="Phase 2, U=1.0, 43.5 MVA: power, not energy")
+    b.legend(fontsize=7, frameon=False, loc="upper left")
+    fig.text(0.01, 0.01, "Swings: square wave, 2.5 s period, symmetric about the hourly mean, all training in phase (ASSUMED). Cap enforced instantaneously (ASSUMED).", fontsize=7, color="grey")
+    fig.tight_layout(rect=(0, 0.03, 1, 1)); fig.savefig(out, dpi=150); plt.close(fig); return out
+
+
+def phase34_figure(t3, sweep, thresholds, bcurve, out=DOCS / "fig_phase34.png"):
+    fig, (a, b, c) = plt.subplots(1, 3, figsize=(14, 4.2), gridspec_kw={"width_ratios": [1.1, 1.3, 1]})
+    d = t3[t3.U == 0.9]
+    cools = ["air", "hybrid", "mostly_liquid"]; cases = ["low", "base", "high"]
+    xs = np.arange(len(cools)); wdt = 0.26
+    for j, (pc, col) in enumerate(zip(cases, ["#9dc3e6", "#1f4e79", "#c0504d"])):
+        v = [d[(d.KLON04_cooling == k) & (d.PUE_case == pc)]["MVA_no_storage"].iloc[0] for k in cools]
+        vb = [d[(d.KLON04_cooling == k) & (d.PUE_case == pc)]["MVA_with_battery"].iloc[0] for k in cools]
+        a.bar(xs + (j - 1) * wdt, v, wdt, color=col, label=f"{pc} cooling case")
+        a.scatter(xs + (j - 1) * wdt, vb, color="white", edgecolor="black", zorder=3, s=18, label="with battery (min)" if j == 0 else None)
+    a.axhline(43.5, color="black", ls="--", lw=1); a.text(-0.45, 44.5, "dated 43.5 MVA", fontsize=7)
+    a.set_xticks(xs, ["air", "hybrid", "mostly liquid"]); a.set(ylabel="Grid MVA needed", title="Phase 3 (71.2 MW IT, U=0.90) by KLON-04 cooling", ylim=(0, 100))
+    a.legend(fontsize=7, frameon=False, loc="lower right")
+    for col_, lab, ls in (("MVA_no_storage", "no storage", "-"), ("MVA_with_battery", "battery (min)", "--"), ("MVA_with_gens_500h", "generators ≤500 h", ":")):
+        b.plot(sweep["PlotF_added_IT_MW"], sweep[col_], ls, color="#1f4e79", label=lab)
+    for _, r in thresholds.iterrows():
+        b.axhline(r["cap_MVA"], color="grey", lw=0.5)
+        b.text(80, r["cap_MVA"] + 0.8, f"{r['cap_MVA']:.0f} MVA: +{r['PlotF_max_IT_none']:.0f} / +{r['PlotF_max_IT_battery']:.0f} / +{r['PlotF_max_IT_gens_500h']:.0f} MW", fontsize=6.5, ha="right")
+    b.set(xlabel="Plot F IT added on top of Phase 3, MW", ylabel="Grid MVA needed", title="Plot F sweep (hybrid, base cooling, U=0.90)")
+    b.legend(fontsize=7, frameon=False, loc="upper left")
+    c.semilogy(bcurve["PlotF_added_IT_MW"], bcurve["bess_MWh"].clip(lower=0.1), "o-", color="#e69138")
+    c.set(xlabel="Plot F IT added, MW", ylabel="Battery MWh (log)", title="Battery needed at a fixed 80 MVA")
+    c.axvline(thresholds[thresholds.cap_MVA == 80]["PlotF_max_IT_battery"].iloc[0], color="#c0504d", ls="--", lw=1)
+    c.text(6.9, 0.15, "feasibility\nedge", fontsize=7, color="#c0504d", ha="right")
+    fig.text(0.01, 0.01, "Caps above 43.5 MVA are hypothetical upgrade levels (no published campus supply). Generators: existing 60.4 MWe, counterfactual peak-shaving, real running hours.", fontsize=7, color="grey")
+    fig.tight_layout(rect=(0, 0.03, 1, 1)); fig.savefig(out, dpi=150); plt.close(fig); return out
+
+
+def tornado_figure(df, base, top=14, out=DOCS / "fig_tornado.png"):
+    heads = [("H1_extra_cost_GBPk", "H1  Phase 2 at nameplate:\nextra £k/yr to stay under 43.5 MVA"),
+             ("H2_max_IT_MW", "H2  Max IT at 43.5 MVA, no storage (MW)\n(hypothesis: 34.4 MW)"),
+             ("H3_phase3_MVA", "H3  Phase 3 grid MVA needed, no storage")]
+    fig, axes = plt.subplots(1, 3, figsize=(16, 6.2))
+    for ax, (h, title) in zip(axes, heads):
+        b0 = base[h]
+        d = df.copy(); d["sw"] = d[f"{h}_swing"]
+        d = d[d["sw"] > 1e-6].sort_values("sw", ascending=True).tail(top)
+        y = np.arange(len(d))
+        for yi, (_, r) in zip(y, d.iterrows()):
+            lo, hi = r[f"{h}_low"], r[f"{h}_high"]
+            for v, c in ((lo, "#9dc3e6"), (hi, "#c0504d")):
+                if np.isnan(v):
+                    ax.text(b0, yi, ("  infeasible at " + ("low" if v is lo else "high") + " ▶"), va="center", fontsize=7, color="#c0504d")
+                else:
+                    ax.barh(yi, v - b0, left=b0, color=c, height=0.7)
+        ax.axvline(b0, color="black", lw=1)
+        ax.set_yticks(y, d["input"], fontsize=7)
+        ax.set_title(title, fontsize=9)
+        ax.tick_params(axis="x", labelsize=7)
+    from matplotlib.patches import Patch
+    axes[0].legend(handles=[Patch(color="#9dc3e6", label="input at low"), Patch(color="#c0504d", label="input at high")],
+                   fontsize=7, frameon=False, loc="lower right")
+    fig.text(0.01, 0.01, "One input at a time, others at base. Ranges from config/assumptions.yaml. Zero-effect inputs omitted (listed in the gaps table).", fontsize=7, color="grey")
+    fig.tight_layout(rect=(0, 0.03, 1, 1)); fig.savefig(out, dpi=150); plt.close(fig); return out
