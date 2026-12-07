@@ -6,7 +6,7 @@ The question: at the dated 43.5 MVA supply (about 41 MW at 0.95 power factor) an
 
 Tools: Python, PyPSA, Pyomo, HiGHS (GLPK as a fallback).
 
-**Start here: [one-page summary](docs/SUMMARY.md).**
+**Start here: [one-page summary](docs/SUMMARY.md)** · **Full write-up: [research paper (PDF)](paper/main.pdf)** — rebuild with `python paper/make_tables.py && cd paper && latexmk -pdf main.tex` (tables are generated from the result CSVs).
 
 ## Status
 

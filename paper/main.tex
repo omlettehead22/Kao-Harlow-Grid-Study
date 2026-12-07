@@ -1,0 +1,408 @@
+\documentclass[preprint,12pt,authoryear]{elsarticle}
+
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs,longtable,array}
+\usepackage{graphicx}
+\usepackage{siunitx}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,fit}
+\usepackage[hidelinks]{hyperref}
+\usepackage{xurl}
+\usepackage[margin=2.4cm]{geometry}
+\usepackage{caption}
+\captionsetup{font=small}
+\graphicspath{{figures/}}
+\sisetup{group-separator={,},group-minimum-digits=4}
+\newcommand{\pnd}{\pounds}
+
+\journal{Applied Energy (draft for submission)}
+
+\begin{document}
+
+\begin{frontmatter}
+
+\title{Grid capacity, storage, standby generation and cooling for a phased AI data-centre campus: an open, public-data case study of Kao Data Harlow}
+
+\author{Karthik Rohit Kosuru}
+\affiliation{organization={[Affiliation to be added]}}
+
+\begin{abstract}
+Grid connections are now the binding constraint on new AI data-centre capacity in many regions, yet published sizing studies rarely combine weather-driven cooling, permit-limited standby generation, sub-second AI load swings and the actual distribution network upstream of a real site. This paper presents an open, reproducible study of the Kao Data campus in Harlow, UK, built only from public information. Every input is tagged as sourced, unconfirmed or assumed in a machine-readable register, and every assumed input is carried as a range. Hourly site demand is built from 20 years of station weather, an ASHRAE wet-bulb model, a calibrated piecewise model of indirect evaporative and direct-to-chip liquid cooling, and synthetic enterprise, inference and Markov-chain training loads. A capacity-expansion linear program in PyPSA sizes a battery under a grid import cap and is reproduced exactly by an independent Pyomo formulation; a mixed-integer program then adds generator sets with minimum load, start costs and a true count of the 500\,h/yr permit limit. Closed-form feasibility limits replace repeated optimisation in sensitivity sweeps. The widely quoted estimate that a 43.5\,MVA supply supports about 34.4\,MW of IT at a PUE of 1.2 holds: we find 34.7\,MW without storage (33.6--37.2\,MW across all ranges). The second build phase (35.2\,MW IT) fits at realistic utilisation; at nameplate it needs a 2.8\,MWh battery (\pnd63k/yr), rising to \pnd3.1m/yr if cooling only meets its service-level PUE, where a battery-plus-generator mix (\pnd0.70m/yr) is cheapest. Counting generator hours properly reveals that an energy-based proxy hides permit breaches. Sub-second training swings raise the battery power requirement five- to six-fold. Distribution-network data show that the next phase (72.5--79\,MVA) exceeds both the campus circuits' N-1 rating and the remaining firm capacity of the upstream 132/33\,kV substation, making it a reinforcement problem that on-site assets cannot solve. Measured utilisation across 75 UK data-centre meters (median p99 of 0.35 of contracted capacity) indicates that nameplate-utilisation cases are conservative for colocation.
+\end{abstract}
+
+\begin{keyword}
+Data centre \sep Grid connection capacity \sep Battery energy storage \sep Standby generation \sep Indirect evaporative cooling \sep PyPSA \sep Mixed-integer programming
+\end{keyword}
+
+\end{frontmatter}
+
+% =====================================================================================
+\section*{Nomenclature}
+{\small\begin{tabular}{@{}lp{0.36\linewidth}@{\hspace{1em}}lp{0.36\linewidth}@{}}
+$L_t$ & site electrical demand in hour $t$ (MW) & $S_{\text{cap}}$ & grid import capacity (MVA)\\
+$\text{IT}_t$ & IT electrical load (MW) & $\phi$ & site power factor\\
+$U$ & hall utilisation, peak draw / nameplate & $g_t$ & grid import (MW)\\
+$c_t$ & specific cooling power (kW$_e$/kW$_{\text{heat}}$) & $p^{\text{dis}}_t,p^{\text{ch}}_t$ & battery discharge / charge (MW)\\
+$e$ & electrical loss fraction of IT & $E,\,P$ & battery energy / power capacity\\
+$T_{db},T_{wb}$ & dry-bulb / wet-bulb temperature (\si{\celsius}) & $\eta$ & one-way battery efficiency $\sqrt{\eta_{rt}}$\\
+$\varepsilon$ & IEC wet-mode effectiveness & $\lambda_{\text{cap}}$ & shadow price of the cap (\pnd/MW-yr)\\
+CRF & capital recovery factor & $n_{k,t}$ & generator sets of type $k$ running\\
+\end{tabular}}
+
+% =====================================================================================
+\section{Introduction}\label{sec:intro}
+
+Electricity demand from data centres is growing several times faster than total demand. The International Energy Agency projects global data-centre consumption to roughly double to about 945\,TWh by 2030, with AI the main driver \citep{iea2025energyai}, and reports that demand rose 17\% in 2025, with AI-focused facilities growing faster still \citep{iea2026keyq}. Growth at this rate is concentrated in a small number of clusters, where it collides with distribution and transmission networks that were not planned for it. For a developer, the binding question is frequently not the price of energy but how much capacity the network can provide, when, and on what terms.
+
+Three features make AI campuses harder to size than conventional facilities. First, the load is large and close to flat, so the import cap binds for many hours rather than at a few short peaks. Second, cooling power depends on weather: compressor-free indirect evaporative cooling (IEC) consumes most when the wet-bulb temperature is high, which in a temperate climate is also when it is hardest to reject heat \citep{wei2024iec}. Third, synchronised training jobs produce large power swings on sub-second time scales \citep{choukse2025power,xie2026integration}; the IEA notes swings of more than 50\% of rated server load within a second \citep{iea2026keyq}. A recent review summarises the resulting grid challenges and candidate mitigations, including storage \citep{mughees2026review}.
+
+Storage sizing for data centres has been studied from several angles, including dispatchability with local photovoltaics \citep{figini2025dispatch} and co-optimisation of compute scheduling with batteries under peak and ramp limits \citep{liu2026watts}. These studies typically take the site demand and the connection limit as given. In practice both are uncertain: the cooling curve of a specific facility is rarely published, the hall utilisation ramp is commercial information, and the firm capacity of a connection depends on circuit and substation ratings that are recorded in network-operator statements rather than in the literature. Standby generators are often treated as an energy budget, whereas environmental permits limit their \emph{running hours}.
+
+This paper addresses those gaps with an open case study of a real campus, the Kao Data campus at Harlow, Essex, UK, using only public information. Its contributions are:
+\begin{enumerate}
+\item A provenance-first workflow in which every input is tagged as sourced, unconfirmed or assumed in a machine-readable register, assumed inputs are always ranges, and the effect of each known gap on the headline answers is measured and ranked.
+\item An hourly site-demand model coupling 20 years of station weather, an ASHRAE wet-bulb calculation and a calibrated, physically shaped model of IEC and direct-to-chip liquid cooling (DLC) with synthetic AI workloads.
+\item A least-cost sizing of grid capacity, battery and standby generation for each build phase, cross-checked between two independent optimisation formulations, with a mixed-integer generator model that enforces minimum load, start costs and a true running-hours permit limit.
+\item Exact closed-form feasibility limits that replace bisection over repeated linear programs, a sub-second stress test of AI swings, and a carbon-weighted variant.
+\item A check of the results against the distribution network operator's own data: circuit ratings, upstream substation capacity and measured half-hourly demand at 96 anonymised UK data centres.
+\end{enumerate}
+
+The study tests a simple, widely repeated hypothesis: that the campus's 43.5\,MVA supply at a power factor of 0.95 and a PUE of 1.2 supports $43.5\times0.95/1.2\approx34.4$\,MW of IT. This is an independent study; it is not Kao Data's design and has not been reviewed or endorsed by the company. All code, data extracts and the register are available \citep{repo}.
+
+% =====================================================================================
+\section{Case study and data}\label{sec:case}
+
+\subsection{The campus and its build phases}
+The campus comprises halls KLON-01 and KLON-02 (8.8\,MW IT each, IEC cooling), KLON-03 (17.6\,MW IT, liquid-cooled AI hall; \citealp{kao2026klon03}), a planned KLON-04 and a further development plot (Plot~F). A 22\,MW lease to Nebius has been announced \citep{kao2026nebius}; whether that figure is IT load and in which hall it sits is not stated, so it is carried as an unconfirmed alternative for KLON-03. The phases studied are summarised in Table~\ref{tab:phases}.
+
+\begin{table}[ht]\centering\small
+\caption{Build phases studied. IT capacities are nameplate.}\label{tab:phases}
+\begin{tabular}{lll}\toprule
+Phase & Halls & IT (MW)\\\midrule
+P1 & KLON-01, 02 & 17.6\\
+P2 & + KLON-03 & 35.2 (39.6 if KLON-03 = 22\,MW)\\
+P3 & + KLON-04 & $\approx$71 (KLON-04 30 / 36 / 47.8\,MW)\\
+P4 & + Plot F & sweep to 150\,MW\\\bottomrule
+\end{tabular}
+\end{table}
+
+The campus is supplied at 33\,kV with a dated import capacity of 43.5\,MVA. UK Power Networks' (UKPN) register of data-centre capacity lists exactly 43.5\,MVA operational in Harlow and a further 168.2\,MVA in the pipeline \citep{ukpn2026dcla}. Standby generation installed under the site's environmental permit comprises 12.5, 12.7 and 35.2\,MW$_e$ for the three halls, fuelled by hydrotreated vegetable oil (HVO), and is limited to 500 running hours per year for emergency use \citep{ea2025variation,ea2026decision}.
+
+\subsection{Data sources and the assumption register}
+Table~\ref{tab:data} lists the principal datasets. All other inputs (\input{tables/register_counts}) are recorded in the register reproduced in \ref{app:register}. A \emph{sourced} item has a primary public source; an \emph{unconfirmed} item has a source that is indirect, dated or of uncertain applicability to this site; an \emph{assumed} item has no source and is carried as a low/base/high range with a stated reason. The software refuses to run with an assumed number that has no range.
+
+\begin{table}[ht]\centering\small
+\caption{Principal datasets.}\label{tab:data}
+\begin{tabular}{p{0.30\linewidth}p{0.62\linewidth}}\toprule
+Dataset & Use\\\midrule
+Meteostat hourly, London Stansted (03683), 2006--2025 \citep{meteostat} & Dry-bulb, humidity, pressure; design year; cooling model\\
+NESO historic generation mix \citep{neso2026genmix} & Half-hourly grid carbon intensity, 2025\\
+EA permit V002 documents \citep{ea2025variation,ea2026decision} & Generator inventory, datasheet fuel curves, 500\,h limit\\
+UKPN LTDS, May 2026 \citep{ukpn2026ltds} & Circuit ratings, 132/33\,kV transformers, firm capacity, demand forecasts, connection interest\\
+UKPN data-centre demand profiles \citep{ukpn2026dcprofiles} & Measured utilisation and load shapes, 96 anonymised sites, half-hourly from 2023\\
+Literature and vendor data \citep{wei2024iec,zhang2026liquid,mughees2026review,vertiv2026liquid,excool2014dcw,cadence2026kao} & Cooling curve shape, PUE anchors, electrical losses\\
+DESNZ, Bank of England \citep{desnz2026qep,boe2026fx} & Fuel price, exchange rate\\\bottomrule
+\end{tabular}
+\end{table}
+
+% =====================================================================================
+\section{Methods}\label{sec:methods}
+
+Figure~\ref{fig:workflow} summarises the workflow. The model runs at hourly resolution over a full year (8,760\,h) for planning, and at 0.25\,s resolution within the peak hour for the swing test. All optimisation uses the HiGHS solver \citep{huangfu2018highs}.
+
+\begin{figure}[ht]\centering
+\begin{tikzpicture}[node distance=4mm and 6mm, every node/.style={font=\footnotesize},
+  box/.style={draw, rounded corners, align=center, minimum height=9mm, text width=27mm, fill=gray!8},
+  opt/.style={box, fill=blue!8}, arr/.style={-{Stealth[length=2mm]}}]
+\node[box] (reg) {Assumption register\\(84 tagged items)};
+\node[box, right=of reg] (wx) {Weather + wet-bulb\\(20 yr, hourly)};
+\node[box, right=of wx] (it) {Synthetic IT load\\(enterprise, inference, training)};
+\node[box, below=of wx] (cool) {Cooling + PUE\\(IEC / DLC, calibrated)};
+\node[box, below=of it] (site) {Site demand $L_t$};
+\node[opt, below=of site] (lp) {PyPSA LP\\battery + grid cap};
+\node[opt, left=of lp] (milp) {Pyomo LP check\\+ generator MILP};
+\node[opt, right=of lp] (cf) {Closed-form\\limits, sweeps};
+\node[box, below=of lp] (sc) {Scenarios, swings,\\carbon, tornado};
+\node[box, left=of sc] (ukpn) {UKPN network data\\validation};
+\draw[arr] (wx) -- (cool); \draw[arr] (it) -- (site); \draw[arr] (cool) -- (site);
+\draw[arr] (site) -- (lp); \draw[arr] (site) -| (cf); \draw[arr] (site) -| (milp);
+\draw[arr] (lp) -- (sc); \draw[arr] (ukpn) -- (sc); \draw[arr] (reg) |- (cool);
+\end{tikzpicture}
+\caption{Study workflow. Every block reads its inputs from the register.}\label{fig:workflow}
+\end{figure}
+
+\subsection{Weather and wet-bulb temperature}
+Hourly Meteostat data for Stansted, the nearest long-record synoptic station, cover 2006--2025. At least 96.9\% of hours in every year are observations; gaps of up to 6\,h are interpolated linearly and longer gaps filled from the same hour on adjacent days, with every filled hour flagged. Where station pressure is missing it is taken from the standard atmosphere, $p=101.325\,(1-2.25577\times10^{-5}Z)^{5.2559}$\,kPa for elevation $Z$\,(m). Saturation pressure follows \citet{hyland1983} and the humidity ratio $W$ follows from the dew point. The thermodynamic wet-bulb temperature is the root of the ASHRAE psychrometric balance \citep{ashrae2017fund},
+\begin{equation}
+W=\frac{(2501-2.326\,T_{wb})\,W_s(T_{wb})-1.006\,(T_{db}-T_{wb})}{2501+1.86\,T_{db}-4.186\,T_{wb}},
+\end{equation}
+solved by bisection (with the ice-phase form below 0\,\si{\celsius}). The implementation reproduces the psychrometric chart (25\,\si{\celsius}, 50\% RH $\rightarrow$ 17.9\,\si{\celsius}) and agrees with the empirical fit of \citet{stull2011wetbulb}. The design year is the year with the highest 0.4\% wet-bulb among years with $\ge$95\% observed data; the base year is 2025, matching the price and carbon inputs.
+
+\subsection{Synthetic IT load}
+No hall-level load data are public, so each hall's IT load is a mix of three normalised components, scaled to the hall nameplate $P^{\text{nom}}_h$ and utilisation $U$:
+\begin{equation}
+\text{IT}_{h,t}=U\,P^{\text{nom}}_h\,\frac{s_{h,t}}{\max_t s_{h,t}},\qquad
+s_{h,t}=m^{E}_h E_t+m^{I}_h I_t+m^{T}_h T_t ,
+\end{equation}
+where $E_t$ is near-flat enterprise load, $I_t$ follows a diurnal user cycle with a weekend reduction, and $T_t$ is training load. Each training job is a two-state Markov chain that leaves the busy state with probability $1/\tau_{\text{run}}$ per hour and leaves the idle state with probability $1/\tau_{\text{gap}}$, drawing $1$ when busy and an idle fraction $\iota$ otherwise. Defining utilisation as \emph{peak} draw over nameplate makes $U$ the quantity the grid cap sees. Utilisation ramps (base 0.5, 0.75, 0.9 over three years) and the workload mixes (base, training-heavy, inference-heavy) are assumed ranges.
+
+\subsection{Cooling and PUE}
+All IT power becomes heat. The site demand is
+\begin{equation}
+L_t=\sum_h \text{IT}_{h,t}\,\bigl(1+e+c_{h,t}\bigr),\qquad \text{PUE}_t=L_t\big/\textstyle\sum_h \text{IT}_{h,t},
+\end{equation}
+with electrical losses $e$ (2\%, 5.5\%, 7\% of IT; \citealp{zhang2026liquid,mughees2026review}). The specific cooling power $c$ separates \emph{shape}, which follows the physics of the equipment, from \emph{level}, which is calibrated. For IEC halls, fans run alone in dry mode; above the dry limit, spray and fan power rise with wet-bulb until the heat exchanger reaches its limit \citep{wei2024iec}:
+\begin{equation}
+c^{\text{IEC}}_t=k\begin{cases}1, & T_{db}\le T_{\text{dry}}\\[2pt]
+1+(R-1)\,\mathrm{clip}\!\left(\dfrac{T_{wb}-T_{\text{on}}}{T_{wb}^{\lim}-T_{\text{on}}},0,1\right), & \text{otherwise.}\end{cases}
+\end{equation}
+The wet-bulb limit follows from the exchanger effectiveness: with supply air $T_s$, return air $T_r=T_s+\Delta T$ and $T_s=T_r-\varepsilon(T_r-T_{wb})$,
+\begin{equation}
+T_{wb}^{\lim}=T_s+\Delta T-\Delta T/\varepsilon ,
+\end{equation}
+which gives 18.9\,\si{\celsius} for the base case ($T_s=24$\,\si{\celsius}, $\Delta T=12$\,K, $\varepsilon=0.7$). Above it the supply-air set point cannot be held without compressors, which we report as thermal-risk hours. DLC halls send about 75\% of heat to liquid \citep{vertiv2026liquid}; the dry-cooler term ramps linearly with dry-bulb between 10 and 30\,\si{\celsius}, and the residual air fraction uses the IEC curve. The level constant $k$ is calibrated so that the 2025 load-weighted annual mean matches one of three published anchors: vendor figures for indirect adiabatic cooling of a partial PUE of 1.025 for London (low) and a PUE of 1.15 (base; \citealp{excool2014dcw}) and Kao's service-level PUE of 1.2 (high; \citealp{cadence2026kao}). What the model predicts, rather than fits, is the hourly variation, the PUE at the hour of site peak, and the design-year behaviour.
+
+\subsection{Capacity-expansion linear program}\label{sec:lp}
+The planning model is a single-bus network in PyPSA \citep{brown2018pypsa}. For a given demand series $L_t$ it chooses grid imports $g_t$, battery power $P$ (energy $E=P\,h\,\delta$ for duration $h$ and depth of discharge $\delta$), and dispatch:
+\begin{align}
+\min\;&\sum_t \bigl(\pi_t g_t + \kappa\,p^{\text{dis}}_t + M u_t\bigr) + C^{\text{bat}} P \label{eq:obj}\\
+\text{s.t.}\;& g_t + p^{\text{dis}}_t - p^{\text{ch}}_t + u_t = L_t &\forall t\\
+& 0\le g_t\le \phi\,S_{\text{cap}}\,a_t &\forall t\\
+& \text{soc}_t=\text{soc}_{t-1}+\eta\,p^{\text{ch}}_t-p^{\text{dis}}_t/\eta,\quad 0\le\text{soc}_t\le P\,h\,\delta,\quad \text{soc}_0=\text{soc}_{T} \\
+& 0\le p^{\text{ch}}_t,\,p^{\text{dis}}_t\le P .
+\end{align}
+Here $\pi_t$ is the import price (a flat 22.25\,p/kWh tariff, optionally plus a carbon price times the hourly carbon intensity), $\kappa$ a degradation cost per MWh discharged, $a_t\le1$ an availability factor used for curtailment and non-firm scenarios, and $u_t$ unserved energy at a penalty $M=\pnd10^5$/MWh. The penalty is a numerical device only: any non-zero $u_t$ is reported as infeasible and never priced. The annualised battery cost per MW is
+\begin{equation}
+C^{\text{bat}}=1000\,c_{\text{kWh}}\,h\,\bigl(\text{CRF}(r,n)+f\bigr),\qquad \text{CRF}(r,n)=\frac{r(1+r)^n}{(1+r)^n-1},
+\end{equation}
+with capex $c_{\text{kWh}}$ (98, 283, 550\,\pnd/kWh), fixed O\&M fraction $f$, real discount rate $r=3\%$ (private 5--12\% as a sensitivity) and life $n=20$\,yr. Because capex is quoted per kWh, the cheapest feasible battery always uses the fastest C-rate in the range, and we report the power actually used. The shadow price of the cap is $\lambda_{\text{cap}}=\sum_t \mu_t$, the sum of the hourly duals on the import bound: the reduction in annual cost from one more MW of firm import. Without a cap the problem is trivial, so all costs are reported as the extra over an uncapped connection.
+
+\subsection{Independent cross-check and generator MILP}
+The same problem is written by hand in Pyomo \citep{hart2011pyomo,bynum2021pyomo} and solved with HiGHS. It extends to existing generators in two forms. In the linear form generators are a single unit with an energy budget of $500\,\text{h}\times P^{\text{gen}}$. In the mixed-integer form each type $k$ has an integer number of sets running $n_{k,t}\le N_k$, output $p_{k,t}$, a binary site-wide running indicator $x_t$ and start variables $y_{k,t}$:
+\begin{align}
+\rho_k P_k\,n_{k,t}\le p_{k,t}&\le P_k\,n_{k,t}, & \text{fuel}_{k,t}&=a_k\,n_{k,t}+b_k\,p_{k,t},\\
+\sum_k n_{k,t}&\le \textstyle\sum_k N_k\,x_t, & \sum_t x_t&\le 500,\qquad y_{k,t}\ge n_{k,t}-n_{k,t-1},
+\end{align}
+with minimum load $\rho_k=30\%$ (50\% high; \citealp{cat2026underload}), fuel lines $a_k$, $b_k$ fitted to the datasheets filed with the permit (for the DS2250, 23.5\,l/h no-load plus 247.5\,l/MWh), HVO at the DESNZ diesel price plus a premium \citep{desnz2026qep}, and a start cost of \pnd50 (range 0--200). The installed fleet is 3 SDMO X2200C, 11 MTU DS2250 and 11 DS4000 sets. The 500\,h limit applies site-wide; whether it is per site or per set is not stated in the permit and is flagged.
+
+\subsection{Closed-form feasibility limits}\label{sec:closed}
+Because cooling and losses are proportional to IT, the whole demand series scales linearly with $U$: $L_t(U)=U\,\ell_t$. This gives exact limits on supportable IT at a cap $\bar g=\phi S_{\text{cap}}$ without solving any optimisation:
+\begin{itemize}
+\item \emph{No storage:} $U_{\max}=\bar g/\max_t \ell_t$.
+\item \emph{Unlimited battery} (cyclic over the year): feasible if and only if the deficit can be recharged from the surplus, $\sum_t (L_t-\bar g)^+\le \eta_{rt}\sum_t(\bar g-L_t)^+$. The left side increases and the right side decreases with $U$, so $U_{\max}$ is a single root, found with Brent's method.
+\item \emph{Generators:} feasible if and only if the number of hours with $L_t>\bar g$ is at most 500 and $\max_t(L_t-\bar g)\le P^{\text{gen}}$.
+\end{itemize}
+These replace bisection over repeated linear programs (4--5 solves of 7--11\,s per point) with sub-millisecond evaluations, and are pinned to the LP and MILP by automated tests.
+
+\subsection{Connection scenarios}
+\emph{Curtailment:} import is cut to a fraction $X$ of the cap for $N$ hours centred on the hour of peak demand. \emph{Non-firm connection:} import is 43.5\,MVA normally and a lower firm value during outage events of given number and length, placed on the highest-demand days. \emph{Ramped connection and cost of delay:} firm capacity rises after a reinforcement delay while KLON-03's utilisation ramps; we compare waiting (energise only what fits) with bridging (connect non-firm and cover events with generators), and express the result as a break-even value of delivered IT energy. All event parameters are assumed and adjustable. \emph{Carbon-weighted variant:} the import price includes a shadow carbon price (0--400\,\pnd/t) times the hourly carbon intensity, giving an abatement-cost curve.
+
+\subsection{Sub-second AI swing test}
+The peak hour is rebuilt at 0.25\,s steps. Training power oscillates as a 2.5\,s square wave of a given fraction of training load, and one restart is added (idle for 60\,s, then a step back up); cooling stays at its hourly value because of thermal inertia. The step must divide the half-period: a 1\,s step aliases the 2.5\,s wave into a 3:2 high/low pattern, which a test now detects. The battery power needed is $\max_\tau(L_\tau-\bar g)^+$, and the energy per half-cycle is reported separately. The test assumes the cap is enforced instantaneously and that all halls swing in phase, both conservative.
+
+\subsection{Sensitivity analysis and validation}
+Each register range is varied one at a time between its low and high values, and three headlines are recomputed: H1, the Phase 2 extra cost at $U=1.0$ and 43.5\,MVA; H2, the maximum IT at 43.5\,MVA without storage; and H3, the Phase 3 import requirement. Because the headlines have different units, gaps are ranked within each headline and grouped by the information that would close them.
+
+Every solve is checked for power balance (zero error in every hour), state-of-charge bounds and the cap. Limiting cases are tested automatically: no cap, a cap above peak, a single event sized by hand, and a shadow price equal to avoided battery capex. A rule-based battery (largest single event, two-pass cyclic) provides a baseline. The suite contains 77 tests. Library versions are pinned (PyPSA 1.4.0, linopy 0.10.1, Pyomo 6.11.0, highspy 1.16.0).
+
+% =====================================================================================
+\section{Results}\label{sec:results}
+
+\subsection{Weather, cooling and the shape of site demand}
+The hottest dry-bulb in the record was 39\,\si{\celsius} in 2022, but 2022 was dry: by the wet-bulb criterion the design year is 2020 (0.4\% wet-bulb 20.96\,\si{\celsius}). Figure~\ref{fig:cooling} shows the cooling model. The base case gives an annual campus PUE of 1.135 but 1.19 at the hour of site peak; the low and high cases give 1.039/1.053 and 1.189/1.268 respectively. Peak PUE is the same in 2020 and 2025 because the curve saturates at the wet-bulb limit in both years: a hotter year adds hours at peak but does not raise the peak itself. Without compressors, the 24\,\si{\celsius} supply-air set point cannot be held in about 86\,h/yr; supply air exceeds the ASHRAE recommended 27\,\si{\celsius} in 65\,h over 20 years and never exceeds the allowable 32\,\si{\celsius}.
+
+\begin{figure}[ht]\centering
+\includegraphics[width=0.95\linewidth]{fig_cooling.png}
+\caption{Cooling model: specific cooling power against wet-bulb and dry-bulb temperature, and the resulting hourly campus PUE.}\label{fig:cooling}
+\end{figure}
+
+The synthetic halls show no peak diversity: training jobs are busy about 97\% of the time and coincide with the weekday inference peak, which is conservative for sizing (Fig.~\ref{fig:itload}).
+
+\begin{figure}[ht]\centering
+\includegraphics[width=0.95\linewidth]{fig_it_load.png}
+\caption{Synthetic Phase 2 IT load by hall.}\label{fig:itload}
+\end{figure}
+
+\subsection{How much IT does 43.5\,MVA support?}
+Table~\ref{tab:maxit} gives the exact limits. Without storage, 43.5\,MVA supports 34.7\,MW of IT with base cooling and 32.6\,MW with high cooling. The hypothesis of 34.4\,MW therefore holds; across every register range the figure lies between 33.6 and 37.2\,MW, with the spread coming almost entirely from cooling level, power factor and electrical losses. An unlimited battery raises the limit to 38.1\,MW, but this is a feasibility edge: cost rises steeply towards it (Fig.~\ref{fig:pareto}). The existing generators, counted by running hours, support 36.0\,MW.
+
+\begin{table}[ht]\centering\small
+\caption{Maximum supportable IT (MW), Phase 2 hall mix, base / high cooling. The 29 and 30\,MVA rows are stress cases (Section~\ref{sec:upstream}).}\label{tab:maxit}
+\input{tables/maxit}
+\end{table}
+
+\begin{figure}[ht]\centering
+\includegraphics[width=0.75\linewidth]{fig_pareto.png}
+\caption{Annual cost against grid cap for Phase 2: the battery substitutes for capacity only over a narrow band below peak demand.}\label{fig:pareto}
+\end{figure}
+
+\subsection{Least-cost configuration for Phase 2}
+Table~\ref{tab:phase2} reports the optimisation. At the base utilisation ramp ($U=0.9$) the campus fits under 43.5\,MVA with no additional assets. At nameplate ($U=1.0$) the cap is exceeded in 122 hours by at most 0.56\,MW, and a 2.8\,MWh battery resolves it for \pnd63k/yr; the shadow price of the cap is \pnd157k per MW-yr, meaning one more MW of firm capacity would save that much each year. If cooling performs only at its service-level PUE, deficits run for 1,646 hours and merge into multi-day events during hot spells; the battery grows to 141\,MWh, the extra cost to \pnd3.13m/yr and the shadow price to \pnd3.9m per MW-yr. A rule-based battery sized on the largest single event gives the same answer in the first case but under-sizes by a factor of 3.6 in the second, leaving 180\,MWh unserved: optimisation matters when events run back to back. Figure~\ref{fig:dispatch} shows dispatch in the critical week. At 29 or 30\,MVA every case is infeasible because demand exceeds the cap in all 8,760 hours.
+
+\begin{table}[ht]\centering\small
+\caption{Phase 2 optimisation results. $\lambda_{\text{cap}}$ is the shadow price of the import cap.}\label{tab:phase2}
+\resizebox{\linewidth}{!}{\input{tables/phase2}}
+\end{table}
+
+\begin{figure}[ht]\centering
+\includegraphics[width=0.95\linewidth]{fig_dispatch_week.png}
+\caption{Hourly dispatch in the critical week, Phase 2, $U=1.0$, high cooling, 43.5\,MVA.}\label{fig:dispatch}
+\end{figure}
+
+\subsection{Cross-check and the role of standby generation}
+The hand-written Pyomo model reproduces the PyPSA objective and battery size to within solver tolerance in all three linear cases (Table~\ref{tab:milp}). The linear generator model, however, is misleading: an energy budget of $500\,\text{h}\times P^{\text{gen}}$ lets output spread thinly over 1,646 hours. Once running hours, minimum load and starts are modelled, generators alone cannot cover the high-cooling case (496\,MWh unserved within 500\,h). The least-cost mix is a 24.3\,MWh battery for the many short evening shoulders and 251 hours of generation for the deepest deficits, at \pnd0.70m/yr against \pnd3.13m/yr for a battery alone (Fig.~\ref{fig:milp}). This use of the generators would need a permit variation. The MILP solves in 19--24\,s, two to three times the linear time.
+
+\begin{table}[ht]\centering\small
+\caption{Pyomo cross-check (A--C) and generator MILP (B$'$, C$'$); Phase 2, $U=1.0$, high cooling, 43.5\,MVA.}\label{tab:milp}
+\resizebox{\linewidth}{!}{\input{tables/milp}}
+\end{table}
+
+\begin{figure}[ht]\centering
+\includegraphics[width=0.95\linewidth]{fig_milp.png}
+\caption{Battery and generator dispatch from the MILP. Generators run only in the deepest deficit hours.}\label{fig:milp}
+\end{figure}
+
+\subsection{Curtailment and non-firm connections}
+For a curtailment to a fraction $X$ of the cap for $N$ hours, the battery's power is set by $X$ alone (17\,MW at $X=0.5$, 38\,MW at $X=0$) and its energy grows in proportion to $N$, from 79\,MWh for a 4\,h event at half capacity to about 1\,GWh for a 24\,h full cut (Fig.~\ref{fig:curt}). The existing generators ride through the default event for a net \pnd23k/yr; whether a network-instructed curtailment counts as an emergency under the permit is unconfirmed.
+
+\begin{figure}[ht]\centering
+\includegraphics[width=0.9\linewidth]{fig_curtailment.png}
+\caption{Battery energy and power needed to ride through curtailment to $X\times$cap for $N$ hours.}\label{fig:curt}
+\end{figure}
+
+Table~\ref{tab:nonfirm} reports a non-firm connection that falls to 29\,MVA during outage events. Covering outages with a battery costs \pnd1--19m/yr; covering them with the existing generators costs \pnd14k--\pnd1.5m/yr and stays within 500\,h unless events total more than 500 hours. A circuit outage is precisely what standby generation is for. In a ramped connection with a three-year reinforcement delay, waiting forgoes 135\,GWh of IT service while bridging costs \pnd269k, a break-even value of about \pnd2 per MWh of delivered IT. Section~\ref{sec:upstream} shows that, on current network data, these Phase 2 outage cases are stress cases; the method applies directly to Phase 3.
+
+\begin{table}[ht]\centering\small
+\caption{Non-firm connection (43.5\,MVA normally, 29\,MVA during events), Phase 2, $U=0.9$. Costs are extra over the firm 43.5\,MVA case.}\label{tab:nonfirm}
+\resizebox{\linewidth}{!}{\input{tables/nonfirm}}
+\end{table}
+
+\subsection{Sub-second AI swings}
+Training is about 40\% of Phase 2 IT in the base mix, so a 10--15\% site-level swing corresponds to 25--38\% of training power. At $U=0.9$ even a 16\% swing peaks at 40.7\,MW, under the 41.3\,MW cap. At nameplate, 10--15\% swings require 2.6--3.7\,MW of battery power, five to six times the 0.56\,MW of the hourly model (Fig.~\ref{fig:swing}). The energy involved is about 1\,kWh above the cap per half-cycle, so this is a power and converter-rating requirement, not an energy one. A training restart is the largest single step the connection sees, about 13\,MW. If the cap is enforced on 30-minute averages, the swings disappear from the connection's view.
+
+\begin{figure}[ht]\centering
+\includegraphics[width=0.95\linewidth]{fig_ai_swing.png}
+\caption{Peak hour at 0.25\,s resolution with a 2.5\,s training swing and a restart; Phase 2, $U=1.0$.}\label{fig:swing}
+\end{figure}
+
+\subsection{Phase 3, Plot F and the upstream network}\label{sec:upstream}
+Phase 3 at $U=0.9$ with hybrid cooling on KLON-04 requires 79.1\,MVA without storage, 1.8 times the present supply (Table~\ref{tab:phase3}). A battery lowers this to 72.5\,MVA and the existing generators to 76.4\,MVA. The cooling performance case moves the requirement by 5--6\,MVA, more than the choice of cooling type for KLON-04 (2.9\,MVA between air and mostly liquid). For Plot F, each additional 5\,MW of IT needs about 5.5\,MVA; at any cap, storage buys only 7--10\,MW of headroom (Table~\ref{tab:plotf}, Fig.~\ref{fig:phase34}), and the full Plot F potential needs about 165\,MVA.
+
+\begin{table}[ht]\centering\small
+\caption{Phase 3 import requirement (MVA), $U=0.9$.}\label{tab:phase3}
+\input{tables/phase3}
+\end{table}
+
+\begin{table}[ht]\centering\small
+\caption{Additional Plot F IT (MW) that fits at each hypothetical grid cap.}\label{tab:plotf}
+\input{tables/plotf}
+\end{table}
+
+\begin{figure}[ht]\centering
+\includegraphics[width=0.95\linewidth]{fig_phase34.png}
+\caption{Phase 3 requirement by cooling option and the Plot F sweep.}\label{fig:phase34}
+\end{figure}
+
+UKPN's Long Term Development Statement \citep{ukpn2026ltds} lists three 33\,kV circuits from a node that matches the campus (count, voltage and 5.0\,km length agree with public descriptions) to Harlow West Grid, rated 403\,A in summer and 445\,A in winter. With $S=\sqrt3\,V_{LL}I$, each carries 23.0\,MVA in summer and 25.4\,MVA in winter, so with one circuit out the remaining two carry 46.1 and 50.9\,MVA. If the identification is right, the 43.5\,MVA import is firm at circuit level, and the earlier assumption that N-1 firm capacity was two-thirds of 43.5\,MVA (29\,MVA) is too pessimistic. The on-campus transformer ratings remain unknown.
+
+Upstream, Harlow West Grid now has three 132/33\,kV transformers rated 90\,MVA summer and 117\,MVA winter, superseding the two-transformer configuration described in 2014 \citep{ukpn2014rdp13}. Its firm capacity is 86.4\,MW in summer and 109.7\,MW in winter, against a 2025/26 maximum demand of 42.2 and 51.6\,MW and a 2030/31 forecast of 49.5 and 59.1\,MW. The statement does not say how much of that forecast is Kao, so the summer headroom available to the campus in 2030/31 lies between 36.9\,MW (none of it) and 58.0\,MW (all of Phase 1's present draw). Table~\ref{tab:upstream} compares these limits with the minimum supply each phase needs. Phase 2 fits; Phase 3 fits neither the circuits nor the substation. No Harlow West reinforcement appears among UKPN's planned infrastructure projects, while a further 16\,MW of demand at Harlow West, 100\,MW at Epping and 50\,MW at Welwyn are at budget-estimate stage.
+
+\begin{table}[ht]\centering\small
+\caption{Minimum supply with an optimally sized battery against network limits (summer, power factor 0.95). Harlow West headroom is for 2030/31 and spans the unknown share of Kao in the forecast.}\label{tab:upstream}
+\resizebox{\linewidth}{!}{\input{tables/upstream}}
+\end{table}
+
+\subsection{Carbon}
+Phase 2 emits about 38.2\,kt\,CO$_2$/yr at $U=0.9$ and 42.4\,kt at $U=1.0$ on a location basis. Because the load is nearly flat, it sees the average grid: hourly accounting with NESO data \citep{neso2026genmix} changes annual emissions by 0.1\% relative to the 2025 mean of 126.9\,g/kWh. Adding a shadow carbon price adds no storage beyond what the cap requires even at \pnd400/t, and the existing battery's extra cycling saves at most 39\,t/yr at \pnd139--233/t (Table~\ref{tab:carbon}); round-trip losses consume most of the within-day spread in carbon intensity. The carbon levers for this site are energy, through PUE, and the grid's own intensity, not timing.
+
+\begin{table}[ht]\centering\small
+\caption{Carbon-weighted dispatch, Phase 2, $U=1.0$, base cooling, 43.5\,MVA.}\label{tab:carbon}
+\resizebox{\linewidth}{!}{\input{tables/carbon}}
+\end{table}
+
+\subsection{Which gaps matter}
+Figure~\ref{fig:tornado} and Table~\ref{tab:gaps} rank the known information gaps. Cooling performance ranks first or joint first on every headline: it moves supportable IT by 3.6\,MW and the Phase 2 cost by \pnd421k/yr. Hall utilisation decides whether Phase 2 is feasible at all, and KLON-04's size dominates the Phase 3 requirement (19.5\,MVA). Grid supply, now bounded by the circuit data, matters mainly through power factor. Battery cost data, load-shape details, discount rate, tariff and generator data barely move the headlines.
+
+\begin{figure}[ht]\centering
+\includegraphics[width=0.95\linewidth]{fig_tornado.png}
+\caption{One-at-a-time sensitivity of the three headlines.}\label{fig:tornado}
+\end{figure}
+
+\begin{table}[ht]\centering\small
+\caption{Largest swing in each headline by gap group; rank is the best within-headline rank.}\label{tab:gaps}
+\input{tables/gaps}
+\end{table}
+
+\subsection{Validation against measured data-centre demand}
+UKPN publishes half-hourly import for 96 anonymised data centres from January 2023, normalised by each meter's maximum import capacity \citep{ukpn2026dcprofiles}. Excluding empty meters and those with implausible denominators leaves 75 active sites. Their 99th-percentile utilisation has a median of 0.35 and a 90th percentile of 0.58, and no site exceeds 0.75. Phase 2 at $U=0.9$--$1.0$ would draw 0.91--1.01 of its contract, above every observed UK site, so the nameplate cases are stress tests for colocation; dedicated AI training halls, which are under-represented in the 2023--26 fleet, may behave differently.
+
+Table~\ref{tab:shapes} and Fig.~\ref{fig:valid} compare shapes with the 56 active extra-high- and high-voltage sites. The daily shape correlates at 0.97, with the model's swing slightly larger (conservative for peak sizing) and its peak an hour later. The fleet's summer uplift is larger (5\% against 2\%) and its monthly shape correlates only at 0.63, because the fleet shows an autumn dip that cooling cannot explain. Sites grow over the record and December has one year fewer of data, so the growth trend lowers late-year months; the measured uplift is therefore an upper bound on the weather effect and lies within the cooling range already tested.
+
+\begin{table}[ht]\centering\small
+\caption{Load-shape validation against the UKPN fleet.}\label{tab:shapes}
+\input{tables/shapes}
+\end{table}
+
+\begin{figure}[ht]\centering
+\includegraphics[width=0.95\linewidth]{fig_ukpn_validation.png}
+\caption{Seasonal and daily load shape: model against the UKPN data-centre fleet (mean and 10--90th percentile band).}\label{fig:valid}
+\end{figure}
+
+% =====================================================================================
+\section{Discussion}\label{sec:discussion}
+
+\paragraph{Capacity, not energy, decides the phases}
+The results separate into two regimes. Where demand exceeds the cap in a limited number of hours (Phase 2 at nameplate), on-site assets are an economic substitute for capacity, and the shadow price of the cap tells a developer how much additional firm capacity is worth: about \pnd157k per MW-yr with base cooling. Where demand exceeds the cap in most hours (Phase 3, or Phase 2 on a 29\,MVA supply), no amount of storage helps because the battery never recharges, and the only answers are reinforcement, a non-firm connection with generator backing, or waiting. The closed-form battery condition makes the boundary between the regimes explicit: it is where lossy surplus energy can no longer cover deficit energy over the year.
+
+\paragraph{Peak-hour cooling is what the grid sees}
+Calibrating cooling to annual PUE anchors and then predicting the peak shows why annual PUE is a poor sizing statistic. The flat PUE of 1.2 in the hypothesis happens to sit close to the modelled peak PUE of 1.19, which is why the hypothesis survives; but if the service-level PUE were the annual average, the peak would reach 1.27 and the cost of Phase 2 at nameplate would rise fifty-fold. Measured peak-hour PUE is the single most valuable piece of information an operator could release.
+
+\paragraph{Generators are constrained by hours, not energy}
+Representing a permit limit as an energy budget allowed the linear model to breach it by a factor of three while appearing feasible. Planning studies that use standby generation as a flexibility resource should count running hours explicitly; the MILP remained tractable for a full hourly year.
+
+\paragraph{Fast swings change the converter, not the battery}
+The swing test shows a requirement for converter power and fast response rather than stored energy. Whether it matters depends on how the connection agreement meters the cap, which is not public. If enforcement is instantaneous, the hourly model under-sizes power by five to six times; if it is a 30-minute average, the swing is invisible to the network, though it may still matter for power quality \citep{choukse2025power}.
+
+\paragraph{Network data change the question}
+Before the network statement was used, the most important open question appeared to be whether the existing supply is firm. The circuit ratings largely answer it for Phase 2 and move the critical question upstream: Phase 3 needs both more circuits and either a further 132/33\,kV transformer at Harlow West or a 132\,kV supply. With other demand queuing at nearby substations and no reinforcement listed, the cost-of-delay framing applies to KLON-04 rather than to the present halls.
+
+\paragraph{Limitations}
+The IT loads are synthetic; their daily shape agrees with measured data, but hall-level behaviour, especially for AI training, is not public. The cooling curve shape comes from the literature and is calibrated to published anchors, not to Kao's measurements. Matching the 33\,kV circuits to the campus is an inference from count, voltage and length. Costs are annualised estimates, not quotes, and exclude network charges, which would reward peak reduction further. The 500\,h limit is applied site-wide. The study uses one weather station and one base year, with the design year as a check. Finally, the analysis is of one campus; the workflow, not the numbers, is what transfers.
+
+% =====================================================================================
+\section{Conclusions}\label{sec:conclusions}
+
+An open, public-data model of the Kao Data Harlow campus shows that:
+\begin{enumerate}
+\item The estimate that 43.5\,MVA supports about 34.4\,MW of IT holds (34.7\,MW; 33.6--37.2\,MW across all ranges).
+\item Phase 2 (35.2\,MW IT) fits at realistic utilisation; at nameplate it needs a small battery (2.8\,MWh, \pnd63k/yr), unless cooling performs only at its service-level PUE, in which case a battery-plus-generator mix (\pnd0.70m/yr) is four times cheaper than a battery alone but needs a permit variation.
+\item Energy-budget models of standby generation hide running-hours breaches; an integer model is needed and is tractable.
+\item Sub-second training swings raise the battery \emph{power} requirement five- to six-fold if the cap is enforced instantaneously.
+\item Phase 3 (72.5--79\,MVA) exceeds both the campus circuits' N-1 rating and the remaining firm capacity at the upstream substation, so it depends on network reinforcement that is not currently planned.
+\item The most valuable missing information is measured peak-hour cooling performance, followed by hall utilisation, the nature of the 22\,MW lease, and KLON-04's size.
+\end{enumerate}
+Measured utilisation across UK data centres suggests the nameplate cases are conservative. The provenance register, closed-form limits and network-data checks are general and can be applied to other campuses where only public information is available.
+
+% =====================================================================================
+\section*{Data and code availability}
+All code, the assumption register, frozen extracts of the UKPN data with provenance, the hourly carbon series and every result table are in the project repository \citep{repo}. Meteostat data are used under CC BY-NC 4.0, UKPN data-centre profiles under CC BY 4.0 and NESO data under the NESO Open Data Licence. The UKPN demand profiles are anonymised; no attempt was made to identify individual sites.
+
+\section*{Declaration of generative AI and AI-assisted technologies in the writing process}
+During the preparation of this work the author used Claude (Anthropic) to assist with software development, data retrieval and drafting. The author reviewed and edited the content as needed and takes full responsibility for the content of the publication.
+
+\section*{Declaration of competing interest}
+The author declares no competing interests. The author has no affiliation with Kao Data, Nebius or UK Power Networks.
+
+\appendix
+\section{Assumption register}\label{app:register}
+\footnotesize
+\input{tables/register}
+\normalsize
+
+\bibliographystyle{elsarticle-harv}
+\bibliography{refs}
+
+\end{document}

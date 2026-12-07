@@ -1,0 +1,93 @@
+\begin{longtable}{>{\raggedright\arraybackslash}p{0.27\linewidth}>{\raggedright\arraybackslash}p{0.06\linewidth}>{\raggedright\arraybackslash}p{0.24\linewidth}>{\raggedright\arraybackslash}p{0.34\linewidth}}
+\caption{Assumption register (\texttt{config/assumptions.yaml}). Tags: SOUR. = sourced, UNCO. = unconfirmed, ASSU. = assumed. Values are low / base / high where ranged; units are in the repository where too long to show. Sources are abbreviated to the domain; full links and reasons are in the repository.}\label{tab:register}\\
+\toprule
+Key & Tag & Value & Source / reason \\ \midrule
+\endfirsthead
+\toprule Key & Tag & Value & Source / reason \\ \midrule
+\endhead
+\texttt{it\_\allowbreak{}klon01\_\allowbreak{}mw} & SOUR. & 8.8 MW IT & brief \\
+\texttt{it\_\allowbreak{}klon02\_\allowbreak{}mw} & SOUR. & 8.8 MW IT & kaodata.com \\
+\texttt{it\_\allowbreak{}klon03\_\allowbreak{}mw} & UNCO. & 17.6 /\allowbreak{} 17.6 /\allowbreak{} 22.0 MW IT & kaodata.com \\
+\texttt{nebius\_\allowbreak{}lease\_\allowbreak{}mw} & UNCO. & 22.0 & kaodata.com \\
+\texttt{it\_\allowbreak{}klon04\_\allowbreak{}mw} & UNCO. & 30.0 /\allowbreak{} 36.0 /\allowbreak{} 47.8 MW IT & brief \\
+\texttt{campus\_\allowbreak{}it\_\allowbreak{}full\_\allowbreak{}build\_\allowbreak{}mw} & UNCO. & 71.0 MW IT & brief \\
+\texttt{campus\_\allowbreak{}it\_\allowbreak{}potential\_\allowbreak{}mw} & SOUR. & 150.0 MW IT & brief \\
+\texttt{klon03\_\allowbreak{}go\_\allowbreak{}live} & UNCO. & \textit{structured; see repo} & consult.environment-agency.gov.uk \\
+\texttt{klon04\_\allowbreak{}go\_\allowbreak{}live} & UNCO. & \textit{structured; see repo} & baxtel.com \\
+\texttt{plotf\_\allowbreak{}added\_\allowbreak{}it\_\allowbreak{}mw} & ASSU. & 0 /\allowbreak{} 0 /\allowbreak{} 79 MW IT & No published MW for KLON-07/\allowbreak{}08. Sweep 0 to (150-71) MW, user-approved. \\
+\texttt{pue\_\allowbreak{}sla} & SOUR. & 1.2 & cadence.com \\
+\texttt{pue\_\allowbreak{}cool\_\allowbreak{}climate\_\allowbreak{}iec} & UNCO. & 1.06 /\allowbreak{} 1.1 /\allowbreak{} 1.15 & brief \\
+\texttt{elec\_\allowbreak{}loss\_\allowbreak{}frac} & UNCO. & 0.02 /\allowbreak{} 0.055 /\allowbreak{} 0.07 & arxiv.org ; arxiv.org \\
+\texttt{supply\_\allowbreak{}air\_\allowbreak{}c} & UNCO. & 24 /\allowbreak{} 24 /\allowbreak{} 27 & slideshare.net ; mdpi.com \\
+\texttt{air\_\allowbreak{}delta\_\allowbreak{}t\_\allowbreak{}k} & UNCO. & 12 & slideshare.net \\
+\texttt{iec\_\allowbreak{}wet\_\allowbreak{}effectiveness} & UNCO. & 0.6 /\allowbreak{} 0.7 /\allowbreak{} 0.8 & mdpi.com \\
+\texttt{iec\_\allowbreak{}dry\_\allowbreak{}limit\_\allowbreak{}tdb\_\allowbreak{}c} & UNCO. & 14 /\allowbreak{} 16 /\allowbreak{} 18 & mdpi.com \\
+\texttt{iec\_\allowbreak{}wet\_\allowbreak{}onset\_\allowbreak{}twb\_\allowbreak{}c} & ASSU. & 10 /\allowbreak{} 12 /\allowbreak{} 14 & Not published. Breakpoint of the piecewise-linear curve. \\
+\texttt{iec\_\allowbreak{}peak\_\allowbreak{}to\_\allowbreak{}dry\_\allowbreak{}ratio} & ASSU. & 1.5 /\allowbreak{} 2.0 /\allowbreak{} 2.6 & mdpi.com \\
+\texttt{iec\_\allowbreak{}annual\_\allowbreak{}cooling\_\allowbreak{}frac} & ASSU. & 0.025 /\allowbreak{} 0.095 /\allowbreak{} 0.13 & slideshare.net ; cadence.com \\
+\texttt{dlc\_\allowbreak{}liquid\_\allowbreak{}fraction} & UNCO. & 0.7 /\allowbreak{} 0.75 /\allowbreak{} 0.8 & vertiv.com \\
+\texttt{dlc\_\allowbreak{}annual\_\allowbreak{}cooling\_\allowbreak{}frac} & UNCO. & 0.01 /\allowbreak{} 0.055 /\allowbreak{} 0.1 & arxiv.org \\
+\texttt{klon04\_\allowbreak{}cooling} & ASSU. & \textit{structured; see repo} & KLON-04 cooling not published. Brief: compare air /\allowbreak{} hybrid /\allowbreak{} mostly liquid. Air = the... \\
+\texttt{mostly\_\allowbreak{}liquid\_\allowbreak{}fraction} & ASSU. & 0.85 /\allowbreak{} 0.9 /\allowbreak{} 0.95 & Above the \textasciitilde{}75\% direct-to-chip figure (Vertiv/\allowbreak{}NVIDIA) implies extra liquid capture... \\
+\texttt{dlc\_\allowbreak{}peak\_\allowbreak{}to\_\allowbreak{}min\_\allowbreak{}ratio} & ASSU. & 1.2 /\allowbreak{} 1.5 /\allowbreak{} 2.0 & Not published for a UK dry-cooler loop. \\
+\texttt{dlc\_\allowbreak{}ramp\_\allowbreak{}tdb\_\allowbreak{}c} & ASSU. & \textit{structured; see repo} & Dry-bulb range over which dry-cooler fan power ramps. Not published. \\
+\texttt{grid\_\allowbreak{}cap\_\allowbreak{}mva\_\allowbreak{}dated} & SOUR. & 43.5 MVA & brief; UKPN Open Data Portal 'Data Centres by Local Authority' (Harlow: operational... \\
+\texttt{grid\_\allowbreak{}cap\_\allowbreak{}mva\_\allowbreak{}early\_\allowbreak{}report} & UNCO. & 30.0 MVA & brief \\
+\texttt{harlow\_\allowbreak{}west\_\allowbreak{}grid} & SOUR. & \textit{structured; see repo} & UKPN LTDS (published 29 May 2026) Tables 2a and 3a via UKPN Open Data Portal,... \\
+\texttt{grid\_\allowbreak{}n1\_\allowbreak{}firm\_\allowbreak{}mva} & UNCO. & 43.5 /\allowbreak{} 43.5 /\allowbreak{} 46.1 MVA & UKPN Open Data Portal, LTDS Table 1 (ukpn-ltds-table-1-circuit-data), retrieved 2026-12-07 \\
+\texttt{power\_\allowbreak{}factor} & ASSU. & 0.92 /\allowbreak{} 0.95 /\allowbreak{} 0.98 & No published site power factor. User-approved default. UKPN LTDS reports pf 0.96 at... \\
+\texttt{gen\_\allowbreak{}installed\_\allowbreak{}mwe} & SOUR. & \textit{structured; see repo} MWe & consult.environment-agency.gov.uk \\
+\texttt{gen\_\allowbreak{}efficiency} & SOUR. & 0.392 /\allowbreak{} 0.395 /\allowbreak{} 0.4 & same EA thermal schedule \\
+\texttt{gen\_\allowbreak{}fuel\_\allowbreak{}lph\_\allowbreak{}full\_\allowbreak{}load} & SOUR. & \textit{structured; see repo} litre/h & same EA thermal schedule \\
+\texttt{gen\_\allowbreak{}fuel\_\allowbreak{}curve\_\allowbreak{}lph} & SOUR. & \textit{structured; see repo} & consult.environment-agency.gov.uk ; consult.environment-agency.gov.uk ;... \\
+\texttt{gen\_\allowbreak{}min\_\allowbreak{}load\_\allowbreak{}frac} & UNCO. & 0.3 /\allowbreak{} 0.3 /\allowbreak{} 0.5 & cat.com \\
+\texttt{gen\_\allowbreak{}startup\_\allowbreak{}cost\_\allowbreak{}gbp} & ASSU. & 0 /\allowbreak{} 50 /\allowbreak{} 200 & No published figure. Range for the MILP sensitivity; USER TO CONFIRM. \\
+\texttt{gen\_\allowbreak{}emergency\_\allowbreak{}hours\_\allowbreak{}cap} & SOUR. & 500 h/yr & assets.publishing.service.gov.uk \\
+\texttt{hvo\_\allowbreak{}storage\_\allowbreak{}l} & SOUR. & \textit{structured; see repo} litre & computerweekly.com \\
+\texttt{hvo\_\allowbreak{}consumption\_\allowbreak{}penalty} & UNCO. & 0.03 /\allowbreak{} 0.045 /\allowbreak{} 0.06 & brief \\
+\texttt{hvo\_\allowbreak{}price\_\allowbreak{}premium} & UNCO. & 0.15 /\allowbreak{} 0.275 /\allowbreak{} 0.4 & brief \\
+\texttt{diesel\_\allowbreak{}price\_\allowbreak{}gbp\_\allowbreak{}per\_\allowbreak{}l} & SOUR. & 1.594 /\allowbreak{} 1.594 /\allowbreak{} 1.913 GBP/litre & assets.publishing.service.gov.uk \\
+\texttt{gen\_\allowbreak{}new\_\allowbreak{}capex\_\allowbreak{}usd\_\allowbreak{}per\_\allowbreak{}kw} & UNCO. & 350 /\allowbreak{} 675 /\allowbreak{} 1000 USD/kW & searchdatacenter.techtarget.com ; latitudemedia.com \\
+\texttt{tariff\_\allowbreak{}xl\_\allowbreak{}p\_\allowbreak{}per\_\allowbreak{}kwh} & SOUR. & 22.25 & brief \\
+\texttt{tariff\_\allowbreak{}avg\_\allowbreak{}p\_\allowbreak{}per\_\allowbreak{}kwh} & SOUR. & 24.51 & brief \\
+\texttt{wholesale\_\allowbreak{}2025\_\allowbreak{}gbp\_\allowbreak{}per\_\allowbreak{}mwh} & SOUR. & 80.92 & brief \\
+\texttt{carbon\_\allowbreak{}g\_\allowbreak{}per\_\allowbreak{}kwh} & SOUR. & 126.5 /\allowbreak{} 126.5 /\allowbreak{} 176.0 & brief \\
+\texttt{carbon\_\allowbreak{}hourly\_\allowbreak{}2025} & SOUR. & data/\allowbreak{}raw/\allowbreak{}carbon/\allowbreak{}neso\_\allowbreak{}ci\_\allowbreak{}2025\_\allowbreak{}hourly.csv & neso.energy \\
+\texttt{carbon\_\allowbreak{}price\_\allowbreak{}gbp\_\allowbreak{}per\_\allowbreak{}t} & ASSU. & 0 /\allowbreak{} 0 /\allowbreak{} 400 & No carbon price in the brief. The carbon-weighted variant sweeps an illustrative... \\
+\texttt{discount\_\allowbreak{}social} & SOUR. & 0.03 real, yrs 1-30 & brief \\
+\texttt{discount\_\allowbreak{}private} & ASSU. & 0.05 /\allowbreak{} 0.08 /\allowbreak{} 0.12 real & No published Kao WACC. Range proposed for sweep; USER TO CONFIRM. \\
+\texttt{fx\_\allowbreak{}usd\_\allowbreak{}per\_\allowbreak{}gbp} & SOUR. & 1.3042 /\allowbreak{} 1.3238 /\allowbreak{} 1.379 USD per GBP & bankofengland.co.uk \\
+\texttt{bess\_\allowbreak{}capex\_\allowbreak{}usd\_\allowbreak{}per\_\allowbreak{}kwh\_\allowbreak{}turnkey\_\allowbreak{}4h} & UNCO. & 130 /\allowbreak{} 152.5 /\allowbreak{} 175 & brief \\
+\texttt{bess\_\allowbreak{}capex\_\allowbreak{}gbp\_\allowbreak{}per\_\allowbreak{}kwh\_\allowbreak{}uk\_\allowbreak{}small} & UNCO. & 350 /\allowbreak{} 450 /\allowbreak{} 550 & brief \\
+\texttt{bess\_\allowbreak{}capex\_\allowbreak{}gbp\_\allowbreak{}per\_\allowbreak{}kwh} & ASSU. & 98.2 /\allowbreak{} 282.6 /\allowbreak{} 550 & Derived from the two brief ranges, our arithmetic: low = \$130/\allowbreak{}kWh /\allowbreak{} 1.3238 USD/\allowbreak{}GBP... \\
+\texttt{bess\_\allowbreak{}fom\_\allowbreak{}frac} & ASSU. & 0.0 /\allowbreak{} 0.01 /\allowbreak{} 0.025 & No source in brief or found. Range for the tornado; USER TO CONFIRM. \\
+\texttt{bess\_\allowbreak{}rte\_\allowbreak{}ac} & UNCO. & 0.88 /\allowbreak{} 0.9 /\allowbreak{} 0.92 & brief \\
+\texttt{bess\_\allowbreak{}cycle\_\allowbreak{}life} & UNCO. & 6000 /\allowbreak{} 8000 /\allowbreak{} 10000 cycles & brief \\
+\texttt{bess\_\allowbreak{}calendar\_\allowbreak{}life\_\allowbreak{}yr} & UNCO. & 15 /\allowbreak{} 20 /\allowbreak{} 25 & brief \\
+\texttt{bess\_\allowbreak{}degradation\_\allowbreak{}usd\_\allowbreak{}per\_\allowbreak{}mwh} & UNCO. & 5 /\allowbreak{} 10 /\allowbreak{} 15 & brief \\
+\texttt{bess\_\allowbreak{}stress\_\allowbreak{}capacity\_\allowbreak{}loss\_\allowbreak{}per\_\allowbreak{}1000cyc} & UNCO. & 0.208 /\allowbreak{} 0.208 /\allowbreak{} 0.487 & brief \\
+\texttt{bess\_\allowbreak{}dod} & ASSU. & 0.8 /\allowbreak{} 0.9 /\allowbreak{} 1.0 & No site figure. USER TO CONFIRM range. \\
+\texttt{bess\_\allowbreak{}c\_\allowbreak{}rate} & ASSU. & 0.25 /\allowbreak{} 0.5 /\allowbreak{} 1.0 & 4 h to 1 h systems. USER TO CONFIRM range. \\
+\texttt{utilisation\_\allowbreak{}ramp} & ASSU. & \textit{structured; see repo} & No published ramp. User-approved. Occupancy (e.g. '90\% occupied') is not power draw.... \\
+\texttt{ai\_\allowbreak{}swing\_\allowbreak{}reference} & SOUR. & \textit{structured; see repo} & brief \\
+\texttt{workload\_\allowbreak{}mix} & ASSU. & \textit{structured; see repo} & No published hall-level split. Kao describes historic workloads as 'advanced cloud and... \\
+\texttt{training\_\allowbreak{}mean\_\allowbreak{}run\_\allowbreak{}h} & ASSU. & 24 /\allowbreak{} 72 /\allowbreak{} 168 & No public job-length statistics for these halls. Two-state Markov chain parameter. \\
+\texttt{training\_\allowbreak{}mean\_\allowbreak{}gap\_\allowbreak{}h} & ASSU. & 1 /\allowbreak{} 2 /\allowbreak{} 6 & No public data. \\
+\texttt{training\_\allowbreak{}idle\_\allowbreak{}frac} & ASSU. & 0.25 /\allowbreak{} 0.35 /\allowbreak{} 0.5 & No measured hall-level idle fraction found. To be tested in tornado. \\
+\texttt{training\_\allowbreak{}jobs\_\allowbreak{}per\_\allowbreak{}hall} & ASSU. & 1 /\allowbreak{} 4 /\allowbreak{} 10 & 1 = a single tenant running one large job (worst case for variability). \\
+\texttt{inference\_\allowbreak{}diurnal\_\allowbreak{}amp} & ASSU. & 0.1 /\allowbreak{} 0.2 /\allowbreak{} 0.3 & Inference follows user demand through the day. No published UK inference load curve found. \\
+\texttt{inference\_\allowbreak{}peak\_\allowbreak{}hour\_\allowbreak{}local} & ASSU. & 11 /\allowbreak{} 14 /\allowbreak{} 20 & Assumed working-day peak. Sensitivity only. \\
+\texttt{inference\_\allowbreak{}weekend\_\allowbreak{}factor} & ASSU. & 0.8 /\allowbreak{} 0.9 /\allowbreak{} 1.0 & Assumed lower weekend demand. \\
+\texttt{enterprise\_\allowbreak{}diurnal\_\allowbreak{}amp} & ASSU. & 0.02 /\allowbreak{} 0.05 /\allowbreak{} 0.1 & Enterprise/\allowbreak{}colo IT load is commonly near-flat; no site figure. \\
+\texttt{curtail\_\allowbreak{}import\_\allowbreak{}frac} & ASSU. & 0.0 /\allowbreak{} 0.5 /\allowbreak{} 0.75 & Brief leaves X open; user asked for an adjustable X. Swept 0-100\% in Module 6. \\
+\texttt{curtail\_\allowbreak{}hours} & ASSU. & 1 /\allowbreak{} 4 /\allowbreak{} 24 & Brief leaves N open; user asked for an adjustable N. Default event starts so that it... \\
+\texttt{nonfirm\_\allowbreak{}events\_\allowbreak{}per\_\allowbreak{}yr} & ASSU. & 1 /\allowbreak{} 4 /\allowbreak{} 12 & No UKPN outage statistics for the Harlow West circuits found. EA NTS quotes grid... \\
+\texttt{nonfirm\_\allowbreak{}event\_\allowbreak{}hours} & ASSU. & 4 /\allowbreak{} 12 /\allowbreak{} 48 & No published repair-time data for these circuits. \\
+\texttt{reinforcement\_\allowbreak{}delay\_\allowbreak{}yr} & ASSU. & 1 /\allowbreak{} 3 /\allowbreak{} 5 & No published UKPN programme for the campus. Scenario input for cost of delay. \\
+\texttt{gen\_\allowbreak{}use\_\allowbreak{}in\_\allowbreak{}curtailment} & UNCO. & UNCONFIRMED & Permit allows emergency/\allowbreak{}standby use ($\le$500 h/\allowbreak{}yr). Whether a DNO-instructed curtailment... \\
+\texttt{ai\_\allowbreak{}swing\_\allowbreak{}frac\_\allowbreak{}of\_\allowbreak{}training} & ASSU. & 0.1 /\allowbreak{} 0.125 /\allowbreak{} 0.15 & brief \\
+\texttt{ai\_\allowbreak{}swing\_\allowbreak{}period\_\allowbreak{}s} & ASSU. & 2.0 /\allowbreak{} 2.5 /\allowbreak{} 5.0 & brief \\
+\texttt{grid\_\allowbreak{}cap\_\allowbreak{}metering} & ASSU. & instantaneous & Whether the 43.5 MVA cap is enforced instantaneously or as a 30-min average (as for... \\
+\texttt{weather\_\allowbreak{}station} & ASSU. & \textit{structured; see repo} & Nearest long-record synoptic station to Harlow; representativeness for the campus is... \\
+\bottomrule
+\end{longtable}

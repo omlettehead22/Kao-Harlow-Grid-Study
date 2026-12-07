@@ -1,0 +1,10 @@
+\begin{tabular}{lrrrrrrr}
+\toprule
+Run & Pyomo obj. (\pounds m/yr) & PyPSA obj. (\pounds m/yr) & BESS (MWh) & Gen. (MWh) & Gen. hours & Unserved (MWh) & Solve (s) \\ \midrule
+A  LP  battery only & 80.996 & 80.996 & 141.2 & -- & -- & 0 & 7.6 \\
+B  LP  generators only & 78.381 & 78.381 & -- & 1,562 & 1,646 & 0 & 0.6 \\
+C  LP  battery + generators & 78.322 & 78.322 & 6.2 & 907 & 605 & 0 & 8.1 \\
+B' MILP generators only & 127.672 & -- & -- & 1,066 & 500 & 496 & 23.8 \\
+C' MILP battery + generators & 78.562 & -- & 24.3 & 355 & 251 & 0 & 19.4 \\
+\bottomrule
+\end{tabular}
