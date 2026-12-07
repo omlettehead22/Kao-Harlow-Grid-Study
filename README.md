@@ -4,7 +4,10 @@
 
 The question: at the dated 43.5 MVA supply (about 41 MW at 0.95 power factor) and PUE 1.2, the campus can run about 34 MW of IT. Phase 2 (KLON-01/02/03, 35.2 MW IT) is just over that line. What is the least-cost mix of grid capacity, battery, generators and cooling for each build phase?
 
-Tools: Python, PyPSA, Pyomo, HiGHS (GLPK as a fallback). 
+Tools: Python, PyPSA, Pyomo, HiGHS (GLPK as a fallback).
+
+**Start here: [one-page summary](docs/SUMMARY.md).**
+
 ## Status
 
 | # | Module | State |
@@ -16,8 +19,8 @@ Tools: Python, PyPSA, Pyomo, HiGHS (GLPK as a fallback).
 | 5 | PyPSA Phase 2 + validation | ✅ done |
 | 6 | Scenarios: grid caps, N-1, curtailment, non-firm, cost of delay | ✅ done |
 | 7 | Pyomo cross-check + MILP generator constraints | ✅ done |
-| 8 | Sub-second AI swing test, Phases 3–4, tornado, which gaps matter | ✅ done |
-| 9 | One-page summary | next |
+| 8 | Sub-second AI swing test, Phases 3–4, tornado, which gaps matter, carbon, UKPN evidence | ✅ done |
+| 9 | One-page summary ([docs/SUMMARY.md](docs/SUMMARY.md)) | ✅ done |
 
 ## Quick start
 
@@ -35,6 +38,7 @@ python src/kao/run_module6.py --X 0.5 --N 4 --events 4 --hours 12 --delay 3   # 
 python src/kao/run_module7.py       # Pyomo cross-check + generator MILP (~1 min)
 python src/kao/run_module8a.py      # sub-second AI swing stress test (~20 s)
 python src/kao/run_module8c.py      # tornado + which-gaps-matter (~7 min on 2 cores)
+python src/kao/run_module8e.py       # UKPN evidence: circuit N-1, Harlow West headroom, shape validation (~1 min)
 ```
 
 ## Assumption register
@@ -135,7 +139,7 @@ The battery limits are feasibility edges (unlimited size), not economic optima; 
 - Phase 2 at full nameplate is just over the line. With base cooling, a **~3 MWh battery** fixes it for about £63k/yr.
 - If cooling performs like the high case (Kao's SLA as an annual figure), the hot-week deficit becomes **multi-day**. The battery has to grow to 141 MWh, and the marginal MW of grid is worth about **£3.9m/yr**. ~~Peak-shaving with the existing generators would be cheaper (£78.4m vs £81.0m/yr total) but needs a permit change.~~ **Corrected in Module 7:** the LP's energy proxy let the generators run 1,646 h. With true running hours (≤500 h, site-wide), generators alone cannot cover this case; battery + generators can (£78.56m/yr).
 - A simple rule-based battery sizing (largest single event) is fine when events are isolated but **under-sizes by 3.6×** when they run back to back. That is the case for optimisation.
-- The 43.5 MVA vs 29–30 MVA question still dominates everything else.
+- The 43.5 MVA vs 29–30 MVA question still dominates everything else. *Resolved in 8e:* UKPN circuit ratings give 46.1 MVA at N-1, so 43.5 MVA is firm at circuit level (match to Kao inferred).
 
 ## Module 6 findings: connection scenarios
 
@@ -150,6 +154,8 @@ All knobs are adjustable (`run_module6.py --X --N --cap --events --hours --delay
 
 **2. Non-firm / N-1 connection (43.5 MVA normally, 29 MVA firm during events)**
 
+*Update (8e): UKPN data puts circuit N-1 at 46.1 MVA, so this is now a stress case for Phase 2. The method applies directly to Phase 3, where the grid really is short.*
+
 | Events × hours (on the worst days) | Constrained h/yr | Battery only | Generators | Generator hours vs 500 h/yr permit |
 |---|---|---|---|---|
 | 1 × 4 | 4 | 47 MWh | 40 MWh | ✓ |
@@ -160,7 +166,7 @@ All knobs are adjustable (`run_module6.py --X --N --cap --events --hours --delay
 
 A circuit outage is exactly what standby generators are for. So **even if only 29 MVA is firm, Phase 2 fits on a non-firm 43.5 MVA connection backed by the existing generators**, as long as constrained hours stay under the permit limit. A battery alone is the wrong tool for N-1 events.
 
-**3. Ramped connection and cost of delay (firm 29 → 43.5 MVA after 3 years; KLON-03 ramps 0.5 → 0.75 → 0.9)**
+**3. Ramped connection and cost of delay (firm 29 → 43.5 MVA after 3 years; KLON-03 ramps 0.5 → 0.75 → 0.9)** *(stress case after 8e)*
 
 ![Cost of delay](docs/fig_cost_of_delay.png)
 
@@ -279,7 +285,7 @@ The peak hour is rebuilt at **0.25 s steps**. Training IT swings as a 2.5 s squa
 
 ### 8e: UKPN Open Data (LTDS May 2026 and data-centre demand profiles)
 
-Retrieved 7 Dec 2026 from the UKPN Open Data Portal (signed-in API). Frozen extract and provenance: `data/raw/ukpn/`. Code: `src/kao/ukpn.py`, `run_module8d.py`.
+Retrieved 7 Dec 2026 from the UKPN Open Data Portal (signed-in API). Frozen extract and provenance: `data/raw/ukpn/`. Code: `src/kao/ukpn.py`, `src/kao/run_module8e.py`.
 
 **Campus circuits (SOURCED ratings; the match to Kao is INFERRED).** LTDS Table 1 lists three 33 kV circuits from "EPN 0236" to Harlow West Grid, 5.0 km each, rated 403 A summer / 445 A winter. Count, voltage and length match the brief's three circuits.
 
