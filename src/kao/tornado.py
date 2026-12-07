@@ -30,7 +30,7 @@ CALIB = it_profile(reg=BASE)["total"]           # calibration load held fixed at
 
 # (input label, gap group, how to apply)  kind: reg = register low/high; special = named alternatives
 INPUTS = [
-    ("Grid cap (29 N-1 / 45.7 MVA +5%)",        "Grid supply (MVA, N-1)",    ("cap", 29.0, 45.7)),
+    ("Grid cap (43.5 contract / 46.1 MVA circuit N-1)", "Grid supply (MVA, N-1)", ("cap", 43.5, 46.1)),
     ("Power factor",                             "Grid supply (MVA, N-1)",    ("reg", "power_factor")),
     ("IEC cooling level (annual anchor)",        "Cooling COP curves",        ("reg", "iec_annual_cooling_frac")),
     ("Liquid-loop cooling level",                "Cooling COP curves",        ("reg", "dlc_annual_cooling_frac")),

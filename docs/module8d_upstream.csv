@@ -1,0 +1,9 @@
+phase,U,peak_MW,min_supply_with_battery_MW,circuits_N-1_summer_MW,circuits_all_summer_MW,kao_share_of_LTDS_forecast_MW,harlow_west_headroom_2030_31_summer_MW,fits_circuits_N-1,fits_harlow_west_firm
+2,ramp base,37.7,34.38,43.77,65.65,0.0,36.9,True,True
+2,ramp base,37.7,34.38,43.77,65.65,21.1,58.0,True,True
+2,1.0,41.89,38.2,43.77,65.65,0.0,36.9,True,False
+2,1.0,41.89,38.2,43.77,65.65,21.1,58.0,True,True
+3,ramp base,75.11,68.85,43.77,65.65,0.0,36.9,False,False
+3,ramp base,75.11,68.85,43.77,65.65,21.1,58.0,False,False
+3,1.0,83.45,76.5,43.77,65.65,0.0,36.9,False,False
+3,1.0,83.45,76.5,43.77,65.65,21.1,58.0,False,False

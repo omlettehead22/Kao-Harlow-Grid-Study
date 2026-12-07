@@ -98,7 +98,7 @@ Electrical losses (UPS, distribution, lighting) are 2% / 5.5% / 7% of IT. The 2%
   - Base case at U = 0.90: fits.
   - Base case at U = 1.0: over in 122 h by up to 0.56 MW (30 MWh/yr). This is a battery-sized problem.
   - High case at U = 1.0: over in 1,646 h by up to 3.3 MW (1.6 GWh/yr).
-- **At 30 MVA or N-1 (29 MVA):** Phase 2 is over the cap in **all 8,760 hours**, by 9–17 MW. That is a grid-upgrade problem, which no battery solves. Settling the true firm capacity is therefore the most important open question so far.
+- **At 30 MVA or N-1 (29 MVA)** (29 MVA retired as the N-1 case in 8e; kept as a stress case): Phase 2 is over the cap in **all 8,760 hours**, by 9–17 MW. That is a grid-upgrade problem, which no battery solves. Settling the true firm capacity is therefore the most important open question so far.
 - **Peak PUE matters more than annual PUE.** At 1.19 (base), the hypothesis's flat 1.2 is close for peaks but overstates annual energy.
 - **No compressors means a thermal risk.** Supply air cannot be held at 24 °C in about 86 h/yr (1,730 h in 20 years). It exceeds the ASHRAE recommended 27 °C in 65 h over 20 years and never exceeds the allowable 32 °C.
 - **Design year.** Peak PUE is the same in 2020 and 2025, because the curve saturates at the wet-bulb limit in both years. The hotter year adds hours at peak but does not raise the peak itself.
@@ -237,7 +237,7 @@ The peak hour is rebuilt at **0.25 s steps**. Training IT swings as a 2.5 s squa
 
 | Rank | Known gap | Biggest effect: H1 Phase 2 extra cost at 43.5 MVA (base £63k/yr) | H2 Max IT at 43.5 MVA (base 34.7 MW) | H3 Phase 3 MVA (base 79.1) |
 |---|---|---|---|---|
-| 1 | **Grid supply (MVA, N-1, pf)** | **infeasible** at 29 MVA; pf 0.92 → £396k | ±1.1 MW (pf) | ±2.5 MVA (pf) |
+| 2 | **Grid supply (MVA, N-1, pf)** | £0 at 46.1 MVA (circuit N-1); pf 0.92 → £396k | ±1.1 MW (pf) | ±2.5 MVA (pf) |
 | 1 | **Cooling performance** | £0–421k (IEC level) | **33.6–37.2 MW** | 75.4–80.9 |
 | 1 | **Hall loads (KLON-03 22 MW, utilisation)** | **infeasible** at 22 MW | +0.1 MW | +4.8 MVA |
 | 1 | **KLON-04 size** (30 / 47.8 MW) | – | – | **72.5–92.0 MVA** |
@@ -249,7 +249,7 @@ The peak hour is rebuilt at **0.25 s steps**. Training IT swings as a 2.5 s squa
 
 - **The hypothesis survives all ranges.** No storage, the max IT at 43.5 MVA is **33.6–37.2 MW** against the claimed 34.4 MW. The whole spread comes from cooling level, power factor and electrical losses.
 - **The four gaps worth chasing:**
-  1. real firm MVA and power factor
+  1. power factor and on-campus transformer ratings (circuit N-1 is now answered from UKPN data; see 8e)
   2. measured cooling performance (PUE at peak)
   3. what Nebius's 22 MW actually is
   4. KLON-04's real size
@@ -277,15 +277,58 @@ The peak hour is rebuilt at **0.25 s steps**. Training IT swings as a 2.5 s squa
 - **Carbon arbitrage is not a reason to build a battery here.** Even at £400/t the optimiser adds no storage beyond what the grid cap needs. The existing battery saves < 0.1% of emissions, because round-trip losses eat most of the within-day CI spread.
 - **The carbon levers are energy, not timing:** PUE (cooling) and the grid's own intensity. 2024 averaged 124.0 g/kWh; 2026 so far 147.0; the Electricity Maps basis gives 176 (+39%).
 
-### Public grid data on the upstream substation (dated)
+### 8e: UKPN Open Data (LTDS May 2026 and data-centre demand profiles)
 
-UKPN's Regional Development Plan **RDP13 v2.0 (March 2014)** for the Elstree & Rye House GSP describes **Harlow West Grid** (the substation feeding the campus's 33 kV circuits):
-- two **90 MVA 132/33 kV** transformers, so firm (N-1) is about **90 MVA**
-- already "reaching the limit of firm capacity"
-- data-centre connection enquiries of **5–100 MVA** on the west side of Harlow
-- a third grid transformer is "outside the scope" of that plan
+Retrieved 7 Dec 2026 from the UKPN Open Data Portal (signed-in API). Frozen extract and provenance: `data/raw/ukpn/`. Code: `src/kao/ukpn.py`, `run_module8d.py`.
 
-If that still holds, **Phase 3 (~79 MVA) would use almost the whole substation's firm capacity**. It would need reinforcement upstream of the campus connection (a third 132/33 kV transformer or a direct 132 kV supply), not just a bigger campus connection. **This is a 2014 document.** Current firm capacity and peak loads are in the LTDS tables (Tables 2a/3a), which need a free UKPN Open Data Portal login.
+**Campus circuits (SOURCED ratings; the match to Kao is INFERRED).** LTDS Table 1 lists three 33 kV circuits from "EPN 0236" to Harlow West Grid, 5.0 km each, rated 403 A summer / 445 A winter. Count, voltage and length match the brief's three circuits.
+
+| | Summer | Winter |
+|---|---|---|
+| One circuit (√3 × 33 kV × I) | 23.0 MVA | 25.4 MVA |
+| All three | 69.1 MVA | 76.3 MVA |
+| **N-1 (two circuits)** | **46.1 MVA** | **50.9 MVA** |
+
+- **N-1 at circuit level covers the 43.5 MVA contract.** The earlier ASSUMED "N-1 = 29 MVA" (two-thirds of 43.5) is retired. The 29 MVA results in Modules 5–6 stay in the repo as a stress case only.
+- UKPN's own *Data Centres by Local Authority* lists **43.5 MVA operational** in Harlow, matching Kao's figure, and **168.2 MVA in the pipeline**.
+- Still unknown: the on-campus 33/11 kV transformer ratings, which could bind before the circuits do.
+
+**Harlow West Grid, the upstream substation (SOURCED, LTDS Tables 2a/3a).** The 2014 RDP13 picture (2 × 90 MVA) is superseded.
+
+| Harlow West 33 kV | Summer | Winter |
+|---|---|---|
+| Grid transformers | 3 × 90 MVA | 3 × 117 MVA |
+| Firm capacity | 86.4 MW | 109.7 MW |
+| Max demand 2025/26 | 42.2 MW | 51.6 MW |
+| Forecast 2030/31 | 49.5 MW | 59.1 MW |
+
+- **No Harlow West reinforcement** is in UKPN's infrastructure-projects list. There is also 16 MW of other demand at budget-estimate stage at Harlow West, plus 100 MW at Epping and 50 MW at Welwyn.
+- We don't know how much of the forecast is already Kao. So headroom for Kao in summer 2030/31 is **36.9 MW** (none of it is Kao) to **58.0 MW** (all of Phase 1's 21.1 MW is already in it).
+
+| Case (min supply with battery) | Circuits N-1 (43.8 MW) | Harlow West headroom (36.9–58.0 MW) |
+|---|---|---|
+| Phase 2, ramp base (34.4 MW) | fits | fits |
+| Phase 2, U = 1.0 (38.2 MW) | fits | fits only if Kao's draw is already in the forecast |
+| Phase 3 (68.9–76.5 MW) | **does not fit** | **does not fit** |
+
+**Phase 3 is a substation problem, not a campus-connection problem.** It needs more circuits *and* either a fourth Harlow West transformer or a new 132 kV supply. That is a multi-year UKPN project with none currently planned. This makes the Module 6 cost-of-delay results the relevant ones for KLON-04.
+
+**Fleet evidence (UKPN *Data Centre Demand Profiles*, ~96 anonymised sites, half-hourly from Jan 2023, CC BY 4.0).** Utilisation is import ÷ the meter's maximum import capacity.
+- **Peak utilisation.** Over 75 active sites, p99 utilisation has a median of **0.35** and a 90th percentile of 0.58. **No site exceeds 0.75.** The fastest-growing extra-high-voltage site went from 0.26 to 0.45 mean in three years.
+- **What that means for our ramps.** Our U = 0.9–1.0 cases mean Phase 2 at 0.91–1.01 of the 43.5 MVA contract, above every observed UK site. **The ramps are a conservative stress case for a legacy colocation campus.** AI training halls may behave differently: the fleet is mostly pre-2025 colocation.
+
+![UKPN validation](docs/fig_ukpn_validation.png)
+
+| Shape check (Phase 2 base vs 56 active EHV/HV sites) | Model | UKPN fleet |
+|---|---|---|
+| Summer/winter (JJA/DJF) | 1.021 | 1.050 |
+| Daily swing (hourly max − min, normalised) | 0.082 | 0.064 |
+| Peak hour (UK local) | 14:00 | 13:00 |
+| Hourly shape correlation | 0.97 | – |
+| Monthly shape correlation | 0.63 | – |
+
+- **The daily shape matches well.** The model's swing is a little larger, which is conservative for peak sizing.
+- **The fleet's seasonal uplift is bigger (+5% vs +2%), but partly an artefact.** The fleet has an autumn dip (Oct–Dec 0.94–0.97) that cooling doesn't explain. Sites ramp up over time, and December has one less year of data (2026 isn't complete), so the growth trend pulls late-year months down. **Treat +5% as an upper bound on the weather effect.** It is still inside the range our cooling tornado already covers (IEC level high case).
 
 ## Performance notes (audit, 5 Dec)
 
@@ -298,6 +341,8 @@ If that still holds, **Phase 3 (~79 MVA) would use almost the whole substation's
 | Parallel sweeps | **deadlocked** after the Parquet cache was added (forked workers inherit pyarrow thread state) | runs | Process pools now use the `spawn` start method; entry scripts have `if __name__ == "__main__"` guards |
 
 ## Data licence and attribution
+
+UKPN data: UK Power Networks Open Data Portal (LTDS May 2026 tables; Data Centres by Local Authority; Data Centre Demand Profiles), licence as listed per dataset on the portal (CC BY 4.0 for the demand profiles). Sites in the demand profiles are anonymised by UKPN; this study makes no attempt to identify them.
 
 Weather data: **Meteostat**, CC BY-NC 4.0 (<https://meteostat.net/en/legal>), from NOAA ISD-Lite and DWD. Used here for non-commercial research. The raw files are in `data/raw/stansted/`, unchanged.
 

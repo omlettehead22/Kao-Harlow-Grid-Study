@@ -1,8 +1,8 @@
 gap_group,H1_extra_cost_GBPk_max_swing,H1_extra_cost_GBPk_driver,H2_max_IT_MW_max_swing,H2_max_IT_MW_driver,H3_phase3_MVA_max_swing,H3_phase3_MVA_driver,H1_extra_cost_GBPk_rank,H2_max_IT_MW_rank,H3_phase3_MVA_rank,best_rank,rank_sum
-Cooling COP curves,421.32636736550927,IEC cooling level (annual anchor),3.5613832529310443,IEC cooling level (annual anchor),5.532992824163642,IEC cooling level (annual anchor),3.0,1.0,2.0,1.0,6.0
-"Grid supply (MVA, N-1)",inf,Grid cap (29 N-1 / 45.7 MVA +5%),2.1932675541648194,Power factor,4.998242034984614,Power factor,1.0,2.0,3.0,1.0,6.0
+Cooling COP curves,421.32636736550927,IEC cooling level (annual anchor),3.5613832529310443,IEC cooling level (annual anchor),5.532992824163642,IEC cooling level (annual anchor),2.0,1.0,2.0,1.0,5.0
 Hall utilisation ramps,inf,KLON-03 size (17.6 / 22 MW Nebius),0.1153306446286706,KLON-03 size (17.6 / 22 MW Nebius),4.812667158057522,KLON-03 size (17.6 / 22 MW Nebius),1.0,3.0,4.0,1.0,8.0
 KLON-04 load & timing,0.0,-,0.0,-,19.469426230323634,KLON-04 size (30 / 47.8 MW),,,1.0,1.0,199.0
+"Grid supply (MVA, N-1)",395.6008874313087,Power factor,2.1932675541648194,Power factor,4.998242034984614,Power factor,3.0,2.0,3.0,2.0,8.0
 AI load shape (synthetic),38.94640938030183,Workload mix (inference- / training-heavy),0.04159021344882774,Inference peak hour,0.1445672583548685,Inference peak hour,6.0,4.0,5.0,4.0,15.0
 Battery data (unrated),99.16375579167901,BESS capex (£98 / £550 per kWh),0.0,-,0.0,-,4.0,,,4.0,202.0
 "Discount, DoD, C-rate",53.54988820388913,Discount rate (3% social / 12% private),0.0,-,0.0,-,5.0,,,5.0,203.0

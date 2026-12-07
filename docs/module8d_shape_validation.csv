@@ -1,0 +1,6 @@
+metric,model,ukpn_fleet
+Summer/winter ratio (JJA/DJF),1.021,1.05
+Monthly shape correlation,0.632,1.0
+Daily swing (max-min of hourly norm),0.082,0.064
+Peak hour (local),14.0,13.0
+Hourly shape correlation,0.966,1.0

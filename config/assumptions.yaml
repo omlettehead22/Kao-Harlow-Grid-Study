@@ -191,9 +191,9 @@ items:
   grid_cap_mva_dated:
     base: 43.5
     unit: MVA
-    tag: UNCONFIRMED
-    source: brief
-    note: "SOURCED but predates expansion. Three 33 kV circuits."
+    tag: SOURCED
+    source: "brief; UKPN Open Data Portal 'Data Centres by Local Authority' (Harlow: operational 43.5 MVA, pipeline 168.2 MVA), retrieved 2026-12-07"
+    note: "UKPN's own register lists 43.5 MVA of operational data-centre capacity in Harlow - matching Kao's published figure."
   grid_cap_mva_early_report:
     base: 30.0
     unit: MVA
@@ -201,24 +201,25 @@ items:
     source: brief
     note: "30 MVA transformer figure from an earlier report."
   harlow_west_grid:
-    value: {transformers: "2 x 90 MVA 132/33 kV", firm_n1_mva: 90, note_2014: "reaching the limit of firm capacity"}
-    tag: UNCONFIRMED
-    source: "https://library.ukpowernetworks.co.uk/Library/GetPdf?pdfUrl=Asset_Management_Documents%2FRegional_Development_Plans%2FEPN%2FEPN_RDP_Elstree_Rye_House_GSP.pdf"
-    note: "UKPN Regional Development Plan RDP13 v2.0 (March 2014) - dated. Upstream grid substation feeding the campus 33 kV circuits. Firm N-1 = one 90 MVA transformer (our reading; Appendix E FC 90.0 MVA). Current LTDS tables need a UKPN portal login."
+    value: {summer_firm_mw: 86.4, winter_firm_mw: 109.7, summer_max_demand_25_26_mw: 42.2, winter_max_demand_25_26_mw: 51.6,
+            summer_forecast_30_31_mw: 49.5, winter_forecast_30_31_mw: 59.1, transformers: "3 x 132/33 kV, 117 MVA winter / 90 MVA summer", pf: 0.96}
+    tag: SOURCED
+    source: "UKPN LTDS (published 29 May 2026) Tables 2a and 3a via UKPN Open Data Portal, retrieved 2026-12-07; extract in data/raw/ukpn/"
+    note: "Upstream grid substation feeding the campus circuits. 2014 RDP13 (2 x 90 MVA, 'reaching the limit of firm capacity') is superseded: a third grid transformer now exists. No Harlow West reinforcement in UKPN's LTDS infrastructure-projects list. Whether the forecast already includes Kao's contracted growth is not stated."
   grid_n1_firm_mva:
-    low: 29.0
-    base: 29.0
-    high: 43.5
+    low: 43.5
+    base: 43.5
+    high: 46.1
     unit: MVA
-    tag: ASSUMED
-    reason: "Low/base = 2/3 x 43.5 (three equal units, one out). High = 43.5 if already firm: EA NTS states 'Both feeds can support 100% load' (pre-KLON-03). User-approved."
-    source: "https://consult.environment-agency.gov.uk/psc/cmr-we4588ab-v017-9na-harlow-operations-limited/supporting_documents/Application%20%20Variation%20V002%20%20NonTechnical%20Summary%20v1.0%2031032025.pdf"
+    tag: UNCONFIRMED
+    source: "UKPN Open Data Portal, LTDS Table 1 (ukpn-ltds-table-1-circuit-data), retrieved 2026-12-07"
+    note: "Three 33 kV circuits 'EPN 0236' (LORP31/32/33) -> Harlow West Grid 33kV, 5.000 km each, 403 A summer / 445 A winter = 23.0 / 25.4 MVA each (sqrt(3) x 33 kV x I, our arithmetic). With one circuit out: 46.1 MVA summer / 50.9 MVA winter >= the 43.5 MVA import capacity, so 43.5 MVA is N-1 firm at circuit level. Identification of these circuits as Kao's is INFERRED (count, voltage and 5 km length match the brief). On-campus transformer ratings still unknown. Supersedes the earlier ASSUMED 29 MVA (2/3 x 43.5), which is retired."
   power_factor:
     low: 0.92
     base: 0.95
     high: 0.98
     tag: ASSUMED
-    reason: "No published site power factor. User-approved default."
+    reason: "No published site power factor. User-approved default. UKPN LTDS reports pf 0.96 at Harlow West and the Rye House primaries (substation level, not the campus)."
 
   # ---------------- GENERATORS (EA permit EPR/WE4588AB/V002) ----------------
   gen_installed_mwe:
@@ -449,7 +450,7 @@ items:
       fast: [0.70, 0.90, 0.95]
     unit: share of nameplate IT, years 1-3
     tag: ASSUMED
-    reason: "No published ramp. User-approved. Occupancy (e.g. '90% occupied') is not power draw."
+    reason: "No published ramp. User-approved. Occupancy (e.g. '90% occupied') is not power draw. Evidence (UKPN Data Centre Demand Profiles, 75 active sites 2023-26): p99 import / max import capacity median 0.35, p90 0.59, max 0.75; the best-growing EHV site went 0.26 -> 0.45 mean in 3 years. Phase 2 at U = 0.90 would be 0.91 of capacity - above every observed site - so these ramps are conservative for legacy colocation (AI sites may differ)."
   ai_swing_reference:
     value: {swing_mw_per_100mw: [10, 15], period_s: 2.5, ramp_example: "50 MW section 6->30 MW in ~0.25 s"}
     tag: SOURCED
