@@ -56,7 +56,7 @@ INPUTS = [
     ("Inference peak hour",                      "AI load shape (synthetic)", ("reg", "inference_peak_hour_local")),
     ("Inference weekend factor",                 "AI load shape (synthetic)", ("reg", "inference_weekend_factor")),
     ("Enterprise daily swing",                   "AI load shape (synthetic)", ("reg", "enterprise_diurnal_amp")),
-    ("BESS capex (£98 / £550 per kWh)",          "Battery data (unrated)",    ("reg", "bess_capex_gbp_per_kwh")),
+    ("BESS capex (£83 / £450 per kWh)",          "Battery data (unrated)",    ("reg", "bess_capex_gbp_per_kwh")),
     ("BESS fixed O&M",                           "Battery data (unrated)",    ("reg", "bess_fom_frac")),
     ("BESS round-trip efficiency",               "Battery data (unrated)",    ("reg", "bess_rte_ac")),
     ("BESS life",                                "Battery data (unrated)",    ("reg", "bess_calendar_life_yr")),

@@ -4,7 +4,7 @@ Hall utilisation ramps,inf,KLON-03 size (17.6 / 22 MW Nebius),0.1153306446286706
 KLON-04 load & timing,0.0,-,0.0,-,19.469426230323634,KLON-04 size (30 / 47.8 MW),,,1.0,1.0,199.0
 "Grid supply (MVA, N-1)",395.6008874313087,Power factor,2.1932675541648194,Power factor,4.998242034984614,Power factor,3.0,2.0,3.0,2.0,8.0
 AI load shape (synthetic),38.94640938030183,Workload mix (inference- / training-heavy),0.04159021344882774,Inference peak hour,0.1445672583548685,Inference peak hour,6.0,4.0,5.0,4.0,15.0
-Battery data (unrated),99.16375579167901,BESS capex (£98 / £550 per kWh),0.0,-,0.0,-,4.0,,,4.0,202.0
+Battery data (unrated),80.52939796361326,BESS capex (£83 / £450 per kWh),0.0,-,0.0,-,4.0,,,4.0,202.0
 "Discount, DoD, C-rate",53.54988820388913,Discount rate (3% social / 12% private),0.0,-,0.0,-,5.0,,,5.0,203.0
 Market prices,0.07542646683752707,Electricity tariff (22.25 / 24.51 p/kWh),0.0,-,0.0,-,7.0,,,7.0,205.0
 Generator data,0.0,-,0.0,-,0.0,-,,,,99.0,297.0

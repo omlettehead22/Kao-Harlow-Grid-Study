@@ -247,7 +247,7 @@ The peak hour is rebuilt at **0.25 s steps**. Training IT swings as a 2.5 s squa
 | 1 | **Cooling performance** | £0–421k (IEC level) | **33.6–37.2 MW** | 75.4–80.9 |
 | 1 | **Hall loads (KLON-03 22 MW, utilisation)** | **infeasible** at 22 MW | +0.1 MW | +4.8 MVA |
 | 1 | **KLON-04 size** (30 / 47.8 MW) | – | – | **72.5–92.0 MVA** |
-| 4 | Battery data (unrated) | £23–122k (capex) | – | – |
+| 4 | Battery data (re-sourced Dec 2026: BNEF, PNNL, NREL ATB, DESNZ) | £19–100k (capex £83–450/kWh) | – | – |
 | 4 | AI load shape (synthetic) | £48–87k (workload mix) | ±0.04 MW | ±0.1 MVA |
 | 5 | Discount, DoD, C-rate | £63–117k (12% private) | – | – |
 | 7 | Market prices | ~0 | – | – |
@@ -345,6 +345,15 @@ Retrieved 7 Dec 2026 from the UKPN Open Data Portal (signed-in API). Frozen extr
 | One hourly-year LP (43,800 rows) | 7–11 s | unchanged | HiGHS accounts for ~6 s. Simplex, IPM, IPM without crossover, PDLP and direct vs LP-file transfer were all benchmarked; none is consistently faster. This is near the floor for the formulation |
 | Pyomo build (LP / MILP) | 0.5 s / 1.6 s | unchanged | Not a bottleneck |
 | Parallel sweeps | **deadlocked** after the Parquet cache was added (forked workers inherit pyarrow thread state) | runs | Process pools now use the `spawn` start method; entry scripts have `if __name__ == "__main__"` guards |
+
+## Input sources (Dec 2026 update)
+
+Inputs that previously cited only the case-study brief were traced to primary sources where possible (full links in `config/assumptions.yaml`):
+- **Battery:** capex range £83–450/kWh (BNEF 2025 turnkey survey; UK installer range), fixed O&M 0.43–4% (PNNL 2022; NREL ATB 2025), round-trip efficiency low 0.85 (DESNZ 2025 fleet average), cycle life (PNNL 2022). Base values unchanged; base efficiency and life sit at the optimistic end of these sources.
+- **Discount rate:** 3% is the current Green Book rate (HM Treasury 2026 review).
+- **HVO:** 1.5–5% more fuel by volume (Caterpillar test; Cummins FAQ).
+- **Campus:** 150 MW IT potential (Kao Data); 43.5 MVA from Harlow West over three 33 kV circuits (DCD; Baxtel).
+- **Still from the brief only:** the extra-large-band tariff value (the DESNZ spreadsheet could not be downloaded here), the 10–15 MW per 100 MW AI swing figure, battery degradation cost and the 30 MVA early report.
 
 ## Data licence and attribution
 

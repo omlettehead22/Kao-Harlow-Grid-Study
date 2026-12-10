@@ -15,7 +15,7 @@ items:
     base: 8.8
     unit: MW IT
     tag: SOURCED
-    source: brief
+    source: "Kao Data press release 'Kao Data open for business at London data centre' (8.8 MW powered shell); Computer Weekly (2018)"
   it_klon02_mw:
     base: 8.8
     unit: MW IT
@@ -54,7 +54,7 @@ items:
     base: 150.0
     unit: MW IT
     tag: SOURCED
-    source: brief
+    source: "Kao Data Harlow campus page ('the campus can develop beyond this footprint to eventually accommodate an IT-load of 150MW'), https://kaodata.com/locations/harlow/"
   klon03_go_live:
     value: {base: "2026-Q4", late: "2027-Q2"}
     tag: UNCONFIRMED
@@ -192,7 +192,7 @@ items:
     base: 43.5
     unit: MVA
     tag: SOURCED
-    source: "brief; UKPN Open Data Portal 'Data Centres by Local Authority' (Harlow: operational 43.5 MVA, pipeline 168.2 MVA), retrieved 2026-12-07"
+    source: "DatacenterDynamics, 'Legal & General invests in Kao Data' (max capacity 43.5 MVA from UKPN Harlow West); DCD planning-approval article (dedicated 33/11 kV 43.5 MVA substation); UKPN Open Data Portal 'Data Centres by Local Authority' (Harlow: operational 43.5 MVA, pipeline 168.2 MVA), retrieved 2026-12-07"
     note: "UKPN's own register lists 43.5 MVA of operational data-centre capacity in Harlow - matching Kao's published figure."
   grid_cap_mva_early_report:
     base: 30.0
@@ -213,7 +213,7 @@ items:
     unit: MVA
     tag: UNCONFIRMED
     source: "UKPN Open Data Portal, LTDS Table 1 (ukpn-ltds-table-1-circuit-data), retrieved 2026-12-07"
-    note: "Three 33 kV circuits 'EPN 0236' (LORP31/32/33) -> Harlow West Grid 33kV, 5.000 km each, 403 A summer / 445 A winter = 23.0 / 25.4 MVA each (sqrt(3) x 33 kV x I, our arithmetic). With one circuit out: 46.1 MVA summer / 50.9 MVA winter >= the 43.5 MVA import capacity, so 43.5 MVA is N-1 firm at circuit level. Identification of these circuits as Kao's is INFERRED (count, voltage and 5 km length match the brief). On-campus transformer ratings still unknown. Supersedes the earlier ASSUMED 29 MVA (2/3 x 43.5), which is retired."
+    note: "Three 33 kV circuits 'EPN 0236' (LORP31/32/33) -> Harlow West Grid 33kV, 5.000 km each, 403 A summer / 445 A winter = 23.0 / 25.4 MVA each (sqrt(3) x 33 kV x I, our arithmetic). With one circuit out: 46.1 MVA summer / 50.9 MVA winter >= the 43.5 MVA import capacity, so 43.5 MVA is N-1 firm at circuit level. Identification of these circuits as Kao's is INFERRED, but strongly supported: Baxtel describes UKPN supplying 43.5 MVA over three 33 kV circuits on a 5.1 km route to an on-campus 33 kV primary, and DCD reports the supply comes from UKPN's Harlow West substation. On-campus transformer ratings still unknown. Supersedes the earlier ASSUMED 29 MVA (2/3 x 43.5), which is retired."
   power_factor:
     low: 0.92
     base: 0.95
@@ -277,21 +277,21 @@ items:
     tag: SOURCED
     source: https://computerweekly.com/news/252504147/Kao-Data-claims-UK-first-with-push-to-ditch-diesel-for-biofuel-in-datacentre-backup-generators
   hvo_consumption_penalty:
-    low: 0.03
+    low: 0.015
     base: 0.045
-    high: 0.06
+    high: 0.05
     unit: fraction more litres than diesel
     tag: UNCONFIRMED
-    source: brief
-    note: "European data. Base = midpoint."
+    source: "low = Caterpillar, 4000 kVA 50 Hz generator set diesel & HVO test (fuel delivery 1.5% higher at rated load); high = Cummins HVO fuel FAQ 2023 ('up to 5% higher fuel consumption')"
+    note: "Base 0.045 from the brief, inside the sourced range."
   hvo_price_premium:
     low: 0.15
     base: 0.275
     high: 0.40
     unit: fraction over diesel
     tag: UNCONFIRMED
-    source: brief
-    note: "European data. Base = midpoint."
+    source: "brief; cross-checks: Forecourt Trader (2025) HVO retailing at 177.9 p/l vs 147.9 p/l for diesel (+20%) and trading ~50 p/l above diesel in mid-October (~+34%)"
+    note: "Base = midpoint of the brief range; the UK premium is volatile (Portland/routeone monthly reports)."
   diesel_price_gbp_per_l:
     low: 1.594
     base: 1.594
@@ -314,24 +314,25 @@ items:
     base: 22.25
     unit: p/kWh incl. CCL
     tag: SOURCED
-    source: brief
-    note: "DESNZ Q2 2026, >150 GWh/yr band. Base tariff, flat (user-approved)."
+    source: "DESNZ Quarterly Energy Prices, table QEP 3.4.2 (non-domestic prices incl. CCL, extra-large band), https://www.gov.uk/government/statistical-data-sets/gas-and-electricity-prices-in-the-non-domestic-sector"
+    note: "Value as given in the brief for Q2 2026, >150 GWh/yr band. The 3.4.2 spreadsheet could not be downloaded from this workspace (host blocked), so the band value is not re-read here; the QEP September 2026 narrative gives the all-size average as 24.5 p/kWh for Q2 2026, consistent with tariff_avg. Base tariff, flat (user-approved)."
   tariff_avg_p_per_kwh:
     base: 24.51
     unit: p/kWh incl. CCL
     tag: SOURCED
-    source: brief
+    source: "DESNZ Quarterly Energy Prices September 2026 (average non-domestic electricity price 24.5 p/kWh incl. CCL, Q2 2026), https://assets.publishing.service.gov.uk/media/6aba2810fe72ed1e2b02f0e7/Quarterly_Energy_Prices_September_2026.pdf"
   wholesale_2025_gbp_per_mwh:
     base: 80.92
-    tag: SOURCED
+    tag: UNCONFIRMED
     source: brief
+    note: "Not used in any result. Cross-checks: Montel 2025 GB day-ahead average 80.63 GBP/MWh (time-weighted) and 85.06 (demand-weighted); Electricity Maps 81.2. The brief's 80.92 sits within these but its exact source is not traced."
   carbon_g_per_kwh:
     low: 126.5
     base: 126.5
     high: 176.0
     tag: SOURCED
     source: brief
-    note: "Base ~126-127 (midpoint 126.5); sensitivities 147 (DESNZ generation basis) and 176 (Electricity Maps)."
+    note: "Base ~126-127 (midpoint 126.5); sensitivities 147 (DESNZ generation basis) and 176 (Electricity Maps). Superseded in the model by carbon_hourly_2025 (our NESO-derived 2025 mean is 126.9 g/kWh). DESNZ 2025 GHG conversion factors report UK electricity down ~15% on 2024 (gov.uk/government/publications/greenhouse-gas-reporting-conversion-factors-2025)."
   carbon_hourly_2025:
     value: data/raw/carbon/neso_ci_2025_hourly.csv
     tag: SOURCED
@@ -348,8 +349,8 @@ items:
     base: 0.03
     unit: real, yrs 1-30
     tag: SOURCED
-    source: brief
-    note: "HM Treasury Green Book."
+    source: "HM Treasury, Green Book Discount Rate Review 2026: HM Treasury response (Sept 2026) - STPR for years 1-30 reduced from 3.50% to 3.00%, https://www.gov.uk/government/publications/green-book-discount-rate-review-2026/green-book-discount-rate-review-hm-treasury-response"
+    note: "Current Green Book rate; the pre-2026 rate (3.5%) lies inside the private-rate sensitivity."
   discount_private:
     low: 0.05
     base: 0.08
@@ -368,52 +369,54 @@ items:
 
   # ---------------- BESS ----------------
   bess_capex_usd_per_kwh_turnkey_4h:
-    low: 130
-    high: 175
-    base: 152.5
-    tag: UNCONFIRMED
-    source: brief
-    note: "Unrated vendor."
+    low: 110
+    high: 177
+    base: 117
+    tag: SOURCED
+    source: "BloombergNEF Energy Storage System Cost Survey 2025 as reported by Energy-Storage.news (16 Dec 2025): global turnkey average 117 USD/kWh; 4-h systems 110; Europe 177; excludes EPC and grid connection. https://www.energy-storage.news/battery-storage-system-prices-continue-to-fall-sharply-bnef-and-ember-reports-find/"
+    note: "Replaces the brief's unrated 130-175 USD/kWh. Ember (Dec 2025) puts all-in utility projects at ~125 USD/kWh."
   bess_capex_gbp_per_kwh_uk_small:
-    low: 350
-    high: 550
-    base: 450
+    low: 200
+    high: 450
+    base: 325
     tag: UNCONFIRMED
-    source: brief
-    note: "Small-scale UK commercial; upper end of the sensitivity."
+    source: "Reonic, Commercial battery storage cost: the UK installer's 2026 guide (citing Heatable 2026): ~200-450 GBP/kWh installed for typical commercial systems, https://reonic.com/en-gb/blog/commercial-battery-storage-cost/"
+    note: "Installer guide, not a survey; replaces the brief's 350-550. Small (~100 kWh) systems; MW-scale behind-the-meter systems should sit lower."
   bess_capex_gbp_per_kwh:
-    low: 98.2
+    low: 83.1
     base: 282.6
-    high: 550
+    high: 450
     unit: GBP per kWh nameplate, installed
     tag: ASSUMED
-    reason: "Derived from the two brief ranges, our arithmetic: low = $130/kWh / 1.3238 USD/GBP (utility-scale turnkey, unrated vendor); high = top of UK small-scale commercial GBP 350-550/kWh; base = midpoint of the two range centres (115.2 and 450). The choice of base is ours - USER TO CONFIRM. A behind-the-meter MW-scale site battery likely sits between the two sources."
+    reason: "Range re-sourced Dec 2026 (our arithmetic): low = BNEF 2025 global 4-h turnkey 110 USD/kWh / 1.3238 USD/GBP = 83.1 (excludes EPC and connection, so optimistic); high = top of UK commercial installed range 450 GBP/kWh (Reonic/Heatable 2026). Base 282.6 kept from the original derivation; it lies inside the UK commercial range and above the BNEF Europe turnkey average (177 USD = 134 GBP/kWh), which excludes installation. Point value ASSUMED."
   bess_fom_frac:
-    low: 0.0
+    low: 0.0043
     base: 0.01
-    high: 0.025
+    high: 0.04
     unit: fixed O&M per year as share of capex
     tag: ASSUMED
-    reason: "No source in brief or found. Range for the tornado; USER TO CONFIRM."
+    reason: "Range sourced: low = PNNL 2022 Grid Energy Storage Technology Cost and Performance Assessment (Viswanathan et al., PNNL-33283), fixed O&M 0.43% of direct capital cost for LFP; high = NREL ATB 2025 utility-scale battery, FOM ~4% of capex incl. augmentation over a 15-yr life (atb.nlr.gov/electricity/2025/utility-scale_battery_storage). Base 1% is our point value between them."
   bess_rte_ac:
-    low: 0.88
+    low: 0.85
     base: 0.90
     high: 0.92
     tag: UNCONFIRMED
-    source: brief
+    source: "brief (base, high); low = DESNZ Grid-scale battery storage statistics 2026 (GB fleet averaged 85% efficiency in 2025)"
+    note: "PNNL 2022 (PNNL-33283, Table 4.4) gives LFP AC-AC RTE at the inverter of 86% (2021) and 88% (2030 projection). The base 0.90 is therefore at the optimistic end; the tornado low (0.85) covers the measured fleet value."
   bess_cycle_life:
     low: 6000
     base: 8000
     high: 10000
     unit: cycles
-    tag: UNCONFIRMED
-    source: brief
+    tag: SOURCED
+    source: "PNNL 2022 (PNNL-33283) Table 4.2: LFP 6,000 cycles at 80% DoD, 8,000 at 60% DoD; LFP warranties of 10,000 cycles at 80% DoD (Sec. 4.1.2.2)"
   bess_calendar_life_yr:
     low: 15
     base: 20
     high: 25
     tag: UNCONFIRMED
-    source: brief
+    source: "brief (base, high); low = NREL ATB 2025 (15-yr life with augmentation); PNNL 2022 gives 16 yr for LFP"
+    note: "Base 20 yr is above both PNNL and NREL ATB; the tornado low covers them."
   bess_degradation_usd_per_mwh:
     low: 5
     base: 10
@@ -453,8 +456,8 @@ items:
     reason: "No published ramp. User-approved. Occupancy (e.g. '90% occupied') is not power draw. Evidence (UKPN Data Centre Demand Profiles, 75 active sites 2023-26): p99 import / max import capacity median 0.35, p90 0.59, max 0.75; the best-growing EHV site went 0.26 -> 0.45 mean in 3 years. Phase 2 at U = 0.90 would be 0.91 of capacity - above every observed site - so these ramps are conservative for legacy colocation (AI sites may differ)."
   ai_swing_reference:
     value: {swing_mw_per_100mw: [10, 15], period_s: 2.5, ramp_example: "50 MW section 6->30 MW in ~0.25 s"}
-    tag: SOURCED
-    source: brief
+    tag: UNCONFIRMED
+    source: "ramp example: NERC Large Load Task Force (2025) white paper 'Characteristics and Risks of Emerging Large Loads', as reported by IEEE Spectrum; 10-15 MW per 100 MW at 2.5 s: brief, primary source not traced"
     note: "Reference for Part 4 only; the 1-minute synthetic profile itself is ASSUMED."
 
   # ---------------- WORKLOAD SHAPE (Module 3) - all ASSUMED, no public hall-level data ----------------
